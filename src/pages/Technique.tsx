@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../app/store';
+import { href } from '../app/router';
 import { TECH_EXERCISES, toTab } from '../content/technique';
 import { MetronomePanel } from '../ui/MetronomePanel';
 
@@ -18,6 +19,7 @@ export function TechniquePage() {
       <div>
         <h1>Técnica e agilidade</h1>
         <p className="muted">Velocidade é consequência de precisão. Se sentir dor, pare — tensão não é treino.</p>
+        <p className="small">Exercícios na pentatônica (padrão estendido, salto de cordas, ligados, sextinas), em qualquer tom e com áudio: <a href={href('/licks/tec-estendido')}>Licks e riffs → Técnica</a>.</p>
       </div>
 
       <div className="seg" role="group" aria-label="Exercício">

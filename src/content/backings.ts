@@ -1,12 +1,17 @@
-import { CHORD_QUALITIES, chordNotes, chordSymbol, parseNote, pcOf, type ChordQuality, type SpelledNote } from '../music';
+import { CHORD_QUALITIES, LETTERS, chordNotes, chordSymbol, mod12, parseNote, pcOf, spellAbove, type ChordQuality, type SpelledNote } from '../music';
+import { HOME_KEY, keyTonic } from './keys';
 
 /**
- * Bases originais para improvisar com a pentatônica de Sol menor.
- * Só a progressão e o estilo são dados; o áudio (bateria, baixo, acordes) é
- * sintetizado no app e as notas de cada acorde são calculadas pela fórmula.
+ * Bases originais para improvisar com a pentatônica menor.
+ * As progressões são escritas em Sol menor e levadas para qualquer tom por
+ * `transposeBacking` (cada acorde mantém o grau e ganha a grafia certa).
+ * O áudio (bateria, baixo, acordes) é sintetizado no app.
+ *
+ * Nas dicas, `{n:7}` vira o nome da nota a 7 semitons da tônica e `{c:4}` a
+ * cifra do 5º compasso, já no tom escolhido.
  */
 
-export type BackingStyle = 'rock' | 'shuffle' | 'balada' | 'groove';
+export type BackingStyle = 'rock' | 'shuffle' | 'balada' | 'groove' | 'funk' | 'slow';
 
 export interface BackingChord {
   root: SpelledNote;
@@ -19,8 +24,10 @@ export interface Backing {
   style: BackingStyle;
   bpm: number;
   level: 1 | 2 | 3;
-  /** Um acorde por compasso, em loop. */
+  /** Um acorde por compasso, em loop (em Sol menor). */
   bars: BackingChord[];
+  /** Graus da progressão (não mudam com o tom). */
+  degrees: string;
   about: string;
   tips: string[];
 }
@@ -38,80 +45,156 @@ const bars = (s: string) => s.trim().split(/\s+/).map(c);
 export const BACKINGS: Backing[] = [
   {
     id: 'groove-gm',
-    title: 'Groove em Gm7 (um acorde só)',
+    title: 'Groove num acorde só',
     style: 'groove',
     bpm: 90,
     level: 1,
     bars: bars('Gm7 Gm7'),
-    about: 'Um acorde o tempo todo: nenhuma nota da pentatônica de Sol menor soa errada. É a base para experimentar sem medo.',
+    degrees: 'im7',
+    about: 'Um acorde o tempo todo: nenhuma nota da pentatônica soa errada. É a base para experimentar sem medo.',
     tips: [
       'Use só o box 1 por alguns minutos, depois só o box 3. Repare que a sensação muda.',
-      'Desafio: improvise só com três notas (Sol, Si♭, Ré) e varie o ritmo.',
+      'Desafio: improvise só com três notas ({n:0}, {n:3}, {n:7}) e varie o ritmo.',
+    ],
+  },
+  {
+    id: 'funk-dorico',
+    title: 'Funk menor (i7 – IV7)',
+    style: 'funk',
+    bpm: 96,
+    level: 2,
+    bars: bars('Gm7 Gm7 C7 C7'),
+    degrees: 'im7 – IV7',
+    about: 'Dois acordes, levada picotada. O {c:2} tem {n:9}, a 6ª maior do tom: é o som “dórico” do funk e do soul. A pentatônica menor funciona inteira por cima.',
+    tips: [
+      'Frases curtas e ritmadas funcionam melhor que notas longas: pense como um naipe de metais.',
+      'No {c:2}, a nota {n:10} é a 7ª do acorde — repouse nela.',
     ],
   },
   {
     id: 'rock-gm-f-eb',
-    title: 'Rock menor Gm – F – E♭ – F',
+    title: 'Rock menor (i – VII – VI – VII)',
     style: 'rock',
     bpm: 100,
     level: 1,
     bars: bars('Gm F Eb F'),
-    about: 'i – VII – VI – VII do campo de Sol menor. Os três acordes são do tom, então a pentatônica de Sol menor serve na base inteira.',
+    degrees: 'i – ♭VII – ♭VI – ♭VII',
+    about: 'Os três acordes são do campo menor, então a pentatônica menor serve na base inteira.',
     tips: [
-      'No Gm, termine frases no Sol ou no Ré. No F, o Fá e o Dó soam “em casa”.',
-      'No E♭ não existe a tônica do acorde (Mi♭) na pentatônica: mire o Sol ou o Si♭, que estão no acorde.',
+      'No {c:0}, termine frases no {n:0} ou no {n:7}. No {c:1}, o {n:10} e o {n:5} soam “em casa”.',
+      'No {c:2} a fundamental do acorde ({n:8}) não está na pentatônica: mire o {n:0} ou o {n:3}, que estão no acorde.',
     ],
   },
   {
-    id: 'blues-menor',
-    title: 'Blues menor em Sol (12 compassos)',
-    style: 'shuffle',
-    bpm: 72,
-    level: 2,
-    bars: bars('Gm7 Gm7 Gm7 Gm7 Cm7 Cm7 Gm7 Gm7 Eb7 D7 Gm7 D7'),
-    about: 'i – iv – V do blues menor, com o E♭7 chegando no D7. É a casa natural dos licks de B.B. King, Clapton e SRV desta seção.',
+    id: 'pop-rock',
+    title: 'Pop rock (VI – VII – i)',
+    style: 'rock',
+    bpm: 108,
+    level: 1,
+    bars: bars('Eb F Gm Gm'),
+    degrees: '♭VI – ♭VII – i – i',
+    about: 'A subida ♭VI – ♭VII chegando na tônica é um dos movimentos mais usados do rock e do pop. Dá sensação de “chegada” a cada volta.',
     tips: [
-      'No Cm7, o Dó e o Si♭ da pentatônica são notas do acorde: bom lugar para o bend Si♭ → Dó.',
-      'O D7 tem Fá♯, que não está na pentatônica. Nele, evite parar no Fá; prefira o Ré (tônica do acorde) ou o Dó.',
-    ],
-  },
-  {
-    id: 'blues-shuffle',
-    title: 'Blues shuffle em Sol (G7 – C7 – D7)',
-    style: 'shuffle',
-    bpm: 100,
-    level: 2,
-    bars: bars('G7 G7 G7 G7 C7 C7 G7 G7 D7 C7 G7 D7'),
-    about: 'O blues de 12 compassos tradicional (I7 – IV7 – V7). A pentatônica menor por cima de acordes maiores com sétima é o som do blues e do rock clássico.',
-    tips: [
-      'O G7 tem Si natural; a pentatônica tem Si♭. Esse choque é o “sabor blues”: puxe o Si♭ um pouquinho para cima (meio bend) em vez de deixá-lo parado.',
-      'Acompanhe a troca de acorde: no C7, mire o Dó; no D7, o Ré.',
+      'Comece a frase no {c:0} e faça ela “chegar” junto com o {c:2}, terminando no {n:0}.',
+      'No {c:1}, um bend de {n:3} até {n:5} soa ótimo ({n:5} é a quinta do acorde).',
     ],
   },
   {
     id: 'balada-gm',
-    title: 'Balada Gm – E♭ – B♭ – F',
+    title: 'Balada (i – VI – III – VII)',
     style: 'balada',
     bpm: 70,
     level: 1,
     bars: bars('Gm Eb Bb F'),
-    about: 'i – VI – III – VII em andamento lento. Espaço de sobra para notas longas, bends e vibrato.',
+    degrees: 'i – ♭VI – ♭III – ♭VII',
+    about: 'Andamento lento, com espaço de sobra para notas longas, bends e vibrato.',
     tips: [
       'Toque menos notas: uma nota longa com vibrato por acorde já é um solo.',
-      'No B♭, o Si♭, o Ré e o Fá da pentatônica são notas do acorde.',
+      'No {c:2}, o {n:3}, o {n:7} e o {n:10} da pentatônica são notas do acorde.',
+    ],
+  },
+  {
+    id: 'andaluza',
+    title: 'Descida andaluza (i – VII – VI – V7)',
+    style: 'rock',
+    bpm: 92,
+    level: 2,
+    bars: bars('Gm F Eb D7'),
+    degrees: 'i – ♭VII – ♭VI – V7',
+    about: 'O baixo desce de grau em grau até o V7, que tem a sensível ({n:11}) e puxa forte de volta para a tônica. Clima dramático, de rock latino e flamenco.',
+    tips: [
+      'No {c:3}, evite parar no {n:10}: ele choca com o {n:11} do acorde. Prefira o {n:7} ou o {n:0}.',
+      'Use o {c:3} como tensão: segure um bend e resolva quando voltar o {c:0}.',
+    ],
+  },
+  {
+    id: 'blues-menor',
+    title: 'Blues menor (12 compassos)',
+    style: 'shuffle',
+    bpm: 72,
+    level: 2,
+    bars: bars('Gm7 Gm7 Gm7 Gm7 Cm7 Cm7 Gm7 Gm7 Eb7 D7 Gm7 D7'),
+    degrees: 'i – iv – i – ♭VI7 – V7 – i',
+    about: 'i – iv – V do blues menor, com o ♭VI7 chegando no V7. Casa natural dos licks de B.B. King, Clapton e SRV.',
+    tips: [
+      'No {c:4}, o {n:5} e o {n:3} da pentatônica são notas do acorde: bom lugar para o bend {n:3} → {n:5}.',
+      'O {c:9} tem {n:11}, que não está na pentatônica. Nele, evite parar no {n:10}; prefira o {n:7} (fundamental do acorde) ou o {n:5}.',
+    ],
+  },
+  {
+    id: 'slow-blues',
+    title: 'Blues lento (12 compassos)',
+    style: 'slow',
+    bpm: 56,
+    level: 2,
+    bars: bars('Gm7 Cm7 Gm7 Gm7 Cm7 Cm7 Gm7 Gm7 D7 Cm7 Gm7 D7'),
+    degrees: 'i – iv – i – V7 – iv – i',
+    about: 'Blues menor lento, com a “troca rápida” no 2º compasso. Cada tempo é dividido em três: muito espaço para frases cantadas, bends lentos e vibrato largo.',
+    tips: [
+      'Pense em pergunta e resposta: 2 compassos tocando, 2 compassos ouvindo a base.',
+      'No {c:8}, um bend de {n:5} até {n:7} cai exatamente na fundamental do acorde.',
+    ],
+  },
+  {
+    id: 'blues-shuffle',
+    title: 'Blues shuffle maior (I7 – IV7 – V7)',
+    style: 'shuffle',
+    bpm: 100,
+    level: 2,
+    bars: bars('G7 G7 G7 G7 C7 C7 G7 G7 D7 C7 G7 D7'),
+    degrees: 'I7 – IV7 – V7',
+    about: 'O blues de 12 compassos tradicional. A pentatônica menor por cima de acordes maiores com sétima é o som do blues e do rock clássico.',
+    tips: [
+      'O {c:0} tem {n:4} (terça maior); a pentatônica tem {n:3}. Esse choque é o “sabor blues”: puxe o {n:3} um pouquinho para cima em vez de deixá-lo parado.',
+      'Acompanhe a troca de acorde: no {c:4}, mire o {n:5}; no {c:8}, o {n:7}.',
     ],
   },
   {
     id: 'rock-power',
-    title: 'Hard rock G5 – B♭5 – C5 – G5',
+    title: 'Hard rock em power chords',
     style: 'rock',
     bpm: 112,
     level: 2,
     bars: bars('G5 Bb5 C5 G5'),
-    about: 'i – III – IV em power chords, o motor do hard rock. Sem terça nos acordes, a pentatônica menor encaixa sem nenhum choque.',
+    degrees: 'i5 – ♭III5 – IV5 – i5',
+    about: 'Sem terça nos acordes, a pentatônica menor encaixa sem nenhum choque. O motor do hard rock.',
     tips: [
       'Bom lugar para os licks de Angus Young e Slash (box 4).',
       'Repita o mesmo lick em cada acorde e ouça como ele muda de “cor”.',
+    ],
+  },
+  {
+    id: 'rock-rapido',
+    title: 'Rock rápido (i – VII – IV)',
+    style: 'rock',
+    bpm: 136,
+    level: 3,
+    bars: bars('G5 G5 F5 C5'),
+    degrees: 'i5 – ♭VII5 – IV5',
+    about: 'Andamento alto. Aqui o desafio é ficar no tempo: frases curtas, bem palhetadas, e pausas para respirar.',
+    tips: [
+      'Comece só com colcheias (2 notas por clique). Semicolcheias só quando as colcheias estiverem firmes.',
+      'Termine cada frase no {n:0} ou no {n:7}, sempre no tempo 1 de um compasso.',
     ],
   },
 ];
@@ -121,7 +204,24 @@ export const STYLE_LABEL: Record<BackingStyle, string> = {
   shuffle: 'Shuffle',
   balada: 'Balada',
   groove: 'Groove',
+  funk: 'Funk',
+  slow: 'Blues lento',
 };
+
+/** Leva a base de Sol menor para o tom `keyPc`, regrafando cada acorde pelo grau. */
+export function transposeBacking(b: Backing, keyPc: number): Backing {
+  if (mod12(keyPc) === HOME_KEY) return b;
+  const from = keyTonic(HOME_KEY);
+  const to = keyTonic(keyPc);
+  return {
+    ...b,
+    bars: b.bars.map((ch) => {
+      const degree = ((LETTERS.indexOf(ch.root.letter) - LETTERS.indexOf(from.letter) + 7) % 7) + 1;
+      const semis = mod12(pcOf(ch.root) - pcOf(from));
+      return { root: spellAbove(to, degree, semis), quality: ch.quality };
+    }),
+  };
+}
 
 export const chordName = (ch: BackingChord) => chordSymbol(ch.root, ch.quality);
 export const chordPcs = (ch: BackingChord) => chordNotes(ch.root, ch.quality).map((n) => n.pc);

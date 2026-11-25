@@ -29,6 +29,8 @@ export interface Settings {
   sessionBlocks: SessionBlock[];
   quickTimerSeconds: number;
   sound: boolean;
+  /** Tom (tônica menor, 0–11) usado em Licks e Bases. 7 = Sol. */
+  practiceKey: number;
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -41,6 +43,7 @@ export const DEFAULT_SETTINGS: Settings = {
   showFretsUpTo: 12,
   quickTimerSeconds: 8,
   sound: true,
+  practiceKey: 7,
   sessionBlocks: [
     { id: 'b1', kind: 'tecnica', label: 'Técnica e agilidade', minutes: 8 },
     { id: 'b2', kind: 'localizacao', label: 'Localização de notas', minutes: 5 },

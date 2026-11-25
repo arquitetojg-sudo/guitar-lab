@@ -16,7 +16,7 @@ import { midiAt, STANDARD_TUNING, type Tuning } from './fretboard';
  *   `-`           pausa
  *   `|`           barra de compasso
  *   `@q`          duração (fica valendo para os próximos tokens):
- *                 w=4, h=2, q=1, q.=1.5, e=½, e.=¾, s=¼, t=⅓ (tercina), x=⅙ (sextina)
+ *                 w=4, h.=3, h=2, q=1, q.=1.5, e=½, e.=¾, s=¼, t=⅓ (tercina), x=⅙ (sextina)
  *
  * A altura de cada nota é calculada pela afinação (MIDI = corda solta + casa).
  * O parser recusa técnicas impossíveis (hammer-on para uma casa mais grave, etc.).
@@ -53,10 +53,10 @@ export interface Phrase {
   totalBeats: number;
 }
 
-const DURS: Record<string, number> = { w: 4, h: 2, q: 1, 'q.': 1.5, e: 0.5, 'e.': 0.75, s: 0.25, t: 1 / 3, x: 1 / 6 };
+const DURS: Record<string, number> = { w: 4, 'h.': 3, h: 2, q: 1, 'q.': 1.5, e: 0.5, 'e.': 0.75, s: 0.25, t: 1 / 3, x: 1 / 6 };
 
-const TOKEN = /^([hp/\\r]?)(\d):(\d{1,2})((?:\+\d:\d{1,2})*)(pb[12]|b[12])?(~)?(?:@(w|h|q\.?|e\.?|s|t|x))?(~)?$/;
-const REST = /^-(?:@(w|h|q\.?|e\.?|s|t|x))?$/;
+const TOKEN = /^([hp/\\r]?)(\d):(\d{1,2})((?:\+\d:\d{1,2})*)(pb[12]|b[12])?(~)?(?:@(w|h\.?|q\.?|e\.?|s|t|x))?(~)?$/;
+const REST = /^-(?:@(w|h\.?|q\.?|e\.?|s|t|x))?$/;
 
 const EPS = 1e-6;
 
@@ -229,4 +229,38 @@ export function eventTimes(p: Phrase, bpm: number, feel: 'straight' | 'shuffle' 
   const spb = 60 / bpm;
   const map = feel === 'shuffle' ? swingBeat : (x: number) => x;
   return p.events.map((ev) => ({ start: map(ev.start) * spb, end: map(ev.start + ev.dur) * spb }));
+}
+
+/** Mesma frase com todas as casas deslocadas `shift` casas (mesmo desenho, outro tom). */
+export function shiftPhrase(p: Phrase, shift: number): Phrase {
+  return { ...p, events: p.events.map((ev) => ({ ...ev, notes: ev.notes.map((n) => ({ ...n, fret: n.fret + shift })) })) };
+}
+
+/**
+ * O deslocamento só vale se toda nota cair entre a casa 0 e `maxFret`, e se nenhuma
+ * técnica cair numa corda solta (não dá para dobrar, deslizar ou martelar a casa 0).
+ */
+export function shiftFits(p: Phrase, shift: number, maxFret = 14): boolean {
+  const last = new Map<number, number>();
+  for (const ev of p.events) {
+    for (const n of ev.notes) {
+      const f = n.fret + shift;
+      if (f < 0 || f > maxFret) return false;
+      if (f === 0 && (ev.tech !== 'pick' && ev.tech !== 'pull' || ev.bend || ev.prebend || ev.vibrato)) return false;
+      if ((ev.tech === 'slideUp' || ev.tech === 'slideDown') && last.get(n.string) === 0) return false;
+      last.set(n.string, f);
+    }
+  }
+  return true;
+}
+
+/**
+ * Leva a frase de um tom para outro deslocando o desenho no braço. Tenta subir ou
+ * descer (o mesmo intervalo, uma oitava de diferença) e fica com o menor salto que
+ * cabe até `maxFret`. Devolve null se não couber de nenhum jeito.
+ */
+export function transposeShift(p: Phrase, fromPc: number, toPc: number, maxFret = 14): number | null {
+  const up = (((toPc - fromPc) % 12) + 12) % 12;
+  const options = [up, up - 12].sort((a, b) => Math.abs(a) - Math.abs(b));
+  return options.find((s) => shiftFits(p, s, maxFret)) ?? null;
 }

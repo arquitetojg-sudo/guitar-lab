@@ -10,17 +10,88 @@ import { mod12 } from '../music';
  * bases (bateria, baixo e acordes). Tudo gerado no navegador.
  */
 
-let bus: { ac: AudioContext; node: AudioNode } | null = null;
-function output(ac: AudioContext): AudioNode {
-  if (bus?.ac === ac) return bus.node;
+let bus: { ac: AudioContext; node: AudioNode; verb: AudioNode; leads: Map<Instrument, AudioNode> } | null = null;
+
+function getBus(ac: AudioContext) {
+  if (bus?.ac === ac) return bus;
   const comp = ac.createDynamicsCompressor();
   comp.threshold.value = -14;
   comp.ratio.value = 4;
   const g = ac.createGain();
   g.gain.value = 0.9;
   comp.connect(g).connect(ac.destination);
-  bus = { ac, node: comp };
-  return comp;
+  // reverb curto (sala), com resposta ao impulso gerada aqui mesmo
+  const conv = ac.createConvolver();
+  const len = Math.floor(ac.sampleRate * 1.8);
+  const ir = ac.createBuffer(2, len, ac.sampleRate);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = ir.getChannelData(ch);
+    for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3.2);
+  }
+  conv.buffer = ir;
+  const wet = ac.createGain();
+  wet.gain.value = 0.22;
+  conv.connect(wet).connect(comp);
+  bus = { ac, node: comp, verb: conv, leads: new Map() };
+  return bus;
+}
+
+function output(ac: AudioContext): AudioNode {
+  return getBus(ac).node;
+}
+
+/** Envia parte do sinal para o reverb. */
+function withVerb(ac: AudioContext, amount: number): AudioNode {
+  const b = getBus(ac);
+  const split = ac.createGain();
+  split.connect(b.node);
+  const send = ac.createGain();
+  send.gain.value = amount;
+  split.connect(send).connect(b.verb);
+  return split;
+}
+
+/**
+ * Cadeia do solo: na guitarra, um overdrive leve (saturação suave + filtro) que dá
+ * sustentação e corpo; no violão, som limpo. Os dois com um pouco de reverb.
+ */
+function leadOut(ac: AudioContext, instrument: Instrument): AudioNode {
+  const b = getBus(ac);
+  const hit = b.leads.get(instrument);
+  if (hit) return hit;
+  const dest = withVerb(ac, instrument === 'guitarra' ? 0.55 : 0.4);
+  let input: AudioNode;
+  if (instrument === 'guitarra') {
+    const pre = ac.createGain();
+    pre.gain.value = 3.2;
+    const shaper = ac.createWaveShaper();
+    const curve = new Float32Array(1024);
+    for (let i = 0; i < curve.length; i++) {
+      const x = (i / (curve.length - 1)) * 2 - 1;
+      curve[i] = Math.tanh(2.2 * x) / Math.tanh(2.2);
+    }
+    shaper.curve = curve;
+    shaper.oversample = '2x';
+    const hp = ac.createBiquadFilter();
+    hp.type = 'highpass';
+    hp.frequency.value = 110;
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 3800;
+    lp.Q.value = 0.9;
+    const post = ac.createGain();
+    post.gain.value = 0.42;
+    pre.connect(hp).connect(shaper).connect(lp).connect(post).connect(dest);
+    input = pre;
+  } else {
+    const lp = ac.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 5200;
+    lp.connect(dest);
+    input = lp;
+  }
+  b.leads.set(instrument, input);
+  return input;
 }
 
 interface Voice {
@@ -41,7 +112,7 @@ export function playPhrase(
 ): PhraseHandle | null {
   const ac = getAudio();
   if (!ac) return null;
-  const out = output(ac);
+  const out = leadOut(ac, opts.instrument);
   const timers: number[] = [];
   const voices: Voice[] = [];
   let stopped = false;
@@ -194,6 +265,16 @@ const PATTERNS: Record<BackingStyle, StylePattern> = {
     bass: [0, null, 12, 0, null, 10, 7, null], bassLen: 1,
     comp: [null, 'hit', null, 'hit', null, 'hit', null, 'hit'], swing: false,
   },
+  funk: {
+    kick: [1, 0, 0, 1, 0, 0, 1, 0], snare: [0, 0, 1, 0, 0, 1, 1, 0], hat: [1, 1, 1, 1, 1, 1, 1, 1],
+    bass: [0, null, 12, null, 0, 10, null, 7], bassLen: 1,
+    comp: [null, 'hit', null, 'hit', 'hit', null, null, 'hit'], swing: false,
+  },
+  slow: {
+    kick: [1, 0, 0, 0, 1, 0, 0, 0], snare: [0, 0, 1, 0, 0, 0, 1, 0], hat: [1, 1, 1, 1, 1, 1, 1, 1],
+    bass: [0, null, 7, null, 9, null, 7, null], bassLen: 2,
+    comp: ['ring', null, null, null, 'ring', null, null, null], swing: true,
+  },
 };
 
 /** Notas do baixo para um acorde: fundamental entre Mi1 (40) e Ré♯2 (51). */
@@ -239,6 +320,7 @@ export class BackingPlayer {
     this.stop();
     this.backing = backing;
     const out = output(ac);
+    const chordsOut = withVerb(ac, 0.35);
     const pat = PATTERNS[backing.style];
     let step = 0;
     let next = ac.currentTime + 0.1;
@@ -263,7 +345,7 @@ export class BackingPlayer {
         const cp = pat.comp[i];
         if (cp) {
           const len = cp === 'ring' ? spb * 1.8 : spb * 0.22;
-          chordVoicing(ch).forEach((m, k) => this.pluck(ac, out, m, next + k * 0.012, len, 0.28, this.instrument, 3200));
+          chordVoicing(ch).forEach((m, k) => this.pluck(ac, chordsOut, m, next + k * 0.012, len, 0.28, this.instrument, 3200));
         }
         next += stepLen;
         step++;

@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../app/store';
 import { href } from '../app/router';
-import { BACKINGS, STYLE_LABEL, chordName, chordPcs } from '../content/backings';
-import { KEY_PC, LICKS } from '../content/licks';
+import { BACKINGS, STYLE_LABEL, chordName, chordPcs, transposeBacking } from '../content/backings';
+import { LICKS } from '../content/licks';
+import { fillText, keyTonic, nameShort, pentaNotes } from '../content/keys';
+import { KeyPicker } from '../ui/KeyPicker';
 import { allPositions, chordNotes, mod12, INTERVALS } from '../music';
 import { Fretboard, type Mark } from '../ui/Fretboard';
 import { openStringLabels, spelledShort } from '../ui/marks';
@@ -10,13 +12,17 @@ import { audioSupported } from '../ui/audio';
 import { BackingPlayer } from '../ui/phrasePlayer';
 
 const PENTA = new Set([0, 3, 5, 7, 10]);
-const PENTA_NAMES = 'Sol, Si♭, Dó, Ré, Fá';
 
 export function BackingsPage({ id }: { id?: string }) {
   const { data } = useStore();
   const st = data.settings;
   const prefs = { naming: st.naming, accidentals: st.accidentals };
-  const base = BACKINGS.find((b) => b.id === id) ?? BACKINGS[0];
+  const key = st.practiceKey;
+  const raw = BACKINGS.find((b) => b.id === id) ?? BACKINGS[0];
+  const base = useMemo(() => transposeBacking(raw, key), [raw, key]);
+  const keyName = `${nameShort(keyTonic(key), st.naming)} menor`;
+  const pentaNames = pentaNotes(key).map((n) => nameShort(n, st.naming)).join(', ');
+  const txt = (t: string) => fillText(t, key, st.naming, (b) => chordName(base.bars[b]));
   const [bpm, setBpm] = useState(base.bpm);
   const [bar, setBar] = useState(-1);
   const [running, setRunning] = useState(false);
@@ -27,7 +33,7 @@ export function BackingsPage({ id }: { id?: string }) {
     setRunning(false);
     setBar(-1);
     setBpm(base.bpm);
-  }, [base.id]);
+  }, [base.id, key]);
   useEffect(() => () => player.current?.stop(), []);
   useEffect(() => {
     if (player.current) player.current.bpm = bpm;
@@ -54,13 +60,13 @@ export function BackingsPage({ id }: { id?: string }) {
   const shown = base.bars[Math.max(0, bar)];
   const tones = new Set(chordPcs(shown));
   const toneNotes = chordNotes(shown.root, shown.quality);
-  const outside = toneNotes.filter((n) => !PENTA.has(mod12(n.pc - KEY_PC)));
+  const outside = toneNotes.filter((n) => !PENTA.has(mod12(n.pc - key)));
   const marks: Mark[] = allPositions(14)
-    .filter((p) => PENTA.has(mod12(p.midi - KEY_PC)))
+    .filter((p) => PENTA.has(mod12(p.midi - key)))
     .map((p) => ({
       string: p.string, fret: p.fret,
-      role: tones.has(p.pc) ? 'chord' : mod12(p.pc - KEY_PC) === 0 ? 'root' : 'scale',
-      label: INTERVALS[mod12(p.pc - KEY_PC)].short,
+      role: tones.has(p.pc) ? 'chord' : mod12(p.pc - key) === 0 ? 'root' : 'scale',
+      label: INTERVALS[mod12(p.pc - key)].short,
     }));
   const licks = LICKS.filter((l) => l.base === base.id);
 
@@ -68,8 +74,10 @@ export function BackingsPage({ id }: { id?: string }) {
     <div className="stack-l">
       <div>
         <h1>Bases para improvisar</h1>
-        <p className="muted">Bases originais, sintetizadas no app (bateria, baixo e acordes), todas para a pentatônica de Sol menor ({PENTA_NAMES}).</p>
+        <p className="muted">Bases originais, sintetizadas no app (bateria, baixo e acordes), para improvisar com a pentatônica menor. Troque o tom para sair do conforto de Sol: os boxes são os mesmos, só mudam de lugar.</p>
       </div>
+      <KeyPicker />
+      <p className="small" style={{ marginTop: -8 }}>Pentatônica de {keyName}: <strong>{pentaNames}</strong>.</p>
 
       <nav className="panel" aria-label="Bases">
         <ul className="clean">
@@ -87,7 +95,8 @@ export function BackingsPage({ id }: { id?: string }) {
 
       <section className="panel stack">
         <h2 style={{ margin: 0 }}>{base.title}</h2>
-        <p style={{ margin: 0 }}>{base.about}</p>
+        <p className="small muted" style={{ margin: 0 }}>Em {keyName} · {base.degrees} · {STYLE_LABEL[base.style]} · {base.bpm} BPM sugeridos</p>
+        <p style={{ margin: 0 }}>{txt(base.about)}</p>
 
         <div role="list" aria-label="Compassos" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
           {base.bars.map((ch, i) => (
@@ -122,13 +131,13 @@ export function BackingsPage({ id }: { id?: string }) {
           Notas do acorde: {toneNotes.map((n) => spelledShort(n.note, prefs)).join(' – ')}.
           {outside.length > 0 && <> Fora da pentatônica: <strong>{outside.map((n) => spelledShort(n.note, prefs)).join(', ')}</strong> — não é para tocar, é para saber que ela está soando.</>}
         </p>
-        <Fretboard minFret={0} maxFret={14} marks={marks} stringLabels={openStringLabels(prefs)} leftHanded={st.leftHanded} title={`Pentatônica de Sol menor sobre ${chordName(shown)}`} />
+        <Fretboard minFret={0} maxFret={14} marks={marks} stringLabels={openStringLabels(prefs)} leftHanded={st.leftHanded} title={`Pentatônica de ${keyName} sobre ${chordName(shown)}`} />
         <p className="small muted" style={{ margin: 0 }}>Em azul: notas da pentatônica que fazem parte do acorde da vez. São os melhores lugares para terminar uma frase. O desenho muda sozinho quando o acorde troca.</p>
       </section>
 
       <section className="panel stack">
         <h2>Dicas</h2>
-        <ul>{base.tips.map((t) => <li key={t}>{t}</li>)}</ul>
+        <ul>{base.tips.map((t) => <li key={t}>{txt(t)}</li>)}</ul>
         {licks.length > 0 && (
           <p className="small">Licks que combinam com esta base: {licks.map((l, i) => (
             <span key={l.id}>{i > 0 && ', '}<a href={href(`/licks/${l.id}`)}>{l.artist ?? l.title}</a></span>
