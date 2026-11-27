@@ -170,6 +170,23 @@ export interface Song {
   updatedAt: number;
 }
 
+/** Riff que o usuário digitou (de uma música que aprendeu). Fica só no aparelho. */
+export interface MyRiff {
+  id: string;
+  title: string;
+  /** Artista / música, texto livre. */
+  artist: string;
+  /** Tablatura na notação do app (src/music/tab.ts). */
+  tab: string;
+  /** Tônica usada para os graus (0–11). */
+  tonic: number;
+  bpm: number;
+  feel: 'straight' | 'shuffle';
+  notes: string;
+  createdAt: number;
+  updatedAt: number;
+}
+
 export interface Backup {
   app: 'guitar-lab';
   schema: number;
@@ -185,5 +202,6 @@ export interface Backup {
   bpm: BpmEntry[];
   goals: Goal[];
   songs: Song[];
+  riffs: MyRiff[];
   lastRoute: string;
 }

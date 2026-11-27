@@ -56,6 +56,7 @@ export function parseBackup(text: string): Backup {
     bpm: check(arr(raw.bpm, 'bpm'), 'bpm', (x) => num(x.bpm) && (x.bpm as number) > 0 && (x.bpm as number) < 400 && str(x.exerciseId)),
     goals: check(arr(raw.goals, 'goals'), 'goals', (x) => str(x.id) && str(x.text)),
     songs: check(arr(raw.songs, 'songs'), 'songs', (x) => str(x.id) && str(x.title)),
+    riffs: check(arr(raw.riffs, 'riffs'), 'riffs', (x) => str(x.id) && str(x.title) && str(x.tab) && num(x.tonic) && num(x.bpm)),
     lastRoute: str(raw.lastRoute) ? (raw.lastRoute as string) : '/',
   };
 }

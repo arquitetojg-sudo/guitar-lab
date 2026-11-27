@@ -93,6 +93,7 @@ export function LicksPage({ id }: { id?: string }) {
         <p className="muted">Tudo na pentatônica menor, até a casa 14. O objetivo é enxergar o que dá para fazer dentro da escala: motivos, ligações entre boxes, bends que caem certo, notas-alvo. Escolha o tom: o desenho é recalculado no braço.</p>
       </div>
       <KeyPicker />
+      <p className="small">Riffs de músicas que você aprendeu ficam em <a href={href('/riffs')}><strong>Meus riffs</strong></a> (você digita a tab; fica só no seu aparelho).</p>
 
       <div className="seg" role="group" aria-label="Tipo">
         {(Object.keys(LICK_KIND_LABEL) as LickKind[]).map((k) => (
@@ -100,6 +101,7 @@ export function LicksPage({ id }: { id?: string }) {
         ))}
       </div>
       {kind === 'estilo' && <p className="small muted" style={{ marginTop: -8 }}>Frases originais com o vocabulário típico de cada guitarrista (tipo de bend, região do braço, ritmo). Não são trechos de músicas.</p>}
+      {kind === 'mania' && <p className="small muted" style={{ marginTop: -8 }}>Os recursos que cada guitarrista repete em quase todo solo (o tipo de bend, a região do braço, o enfeite), em frases curtas escritas para treinar cada um. Não são trechos de músicas.</p>}
       {kind === 'tecnica' && <p className="small muted" style={{ marginTop: -8 }}>Exercícios de 5 minutos cada (estendido, salto de cordas, ligados, sextinas), adaptados para a pentatônica e gerados para o tom escolhido. Juntos, uma rotina de 20 minutos com metrônomo.</p>}
 
       <nav className="panel" aria-label="Lista">

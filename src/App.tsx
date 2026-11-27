@@ -21,6 +21,7 @@ import { SessionPage } from './pages/Session';
 import { MorePage } from './pages/More';
 import { LicksPage } from './pages/Licks';
 import { BackingsPage } from './pages/Backings';
+import { MyRiffsPage } from './pages/MyRiffs';
 import { useUpdateBanner } from './app/pwa';
 
 export interface NavItem {
@@ -37,6 +38,7 @@ export const NAV_MAIN: NavItem[] = [
 ];
 export const NAV_SECONDARY: NavItem[] = [
   { to: '/licks', label: 'Licks e riffs', icon: 'licks' },
+  { to: '/riffs', label: 'Meus riffs', icon: 'licks' },
   { to: '/bases', label: 'Bases para improvisar', icon: 'backing' },
   { to: '/tecnica', label: 'Técnica e agilidade', icon: 'technique' },
   { to: '/escalas', label: 'Escalas e pentatônicas', icon: 'scales' },
@@ -64,6 +66,7 @@ function Page({ path, parts }: { path: string; parts: string[] }): ReactNode {
     case 'treino': return <PracticePage />;
     case 'cards': return <CardsPage />;
     case 'licks': return <LicksPage id={b} />;
+    case 'riffs': return <MyRiffsPage id={b} />;
     case 'bases': return <BackingsPage id={b} />;
     case 'tecnica': return <TechniquePage />;
     case 'escalas': return <ScalesPage />;

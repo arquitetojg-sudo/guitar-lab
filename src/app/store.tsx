@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 import { openPersistence, type Persistence } from '../storage/db';
 import {
   DEFAULT_SETTINGS, SCHEMA_VERSION, type ActiveSession, type Attempt, type Backup, type BpmEntry, type CardState,
-  type CustomCard, type Goal, type LessonProgress, type PracticeSession, type ReviewLog, type Settings, type Song, type StepId,
+  type CustomCard, type Goal, type LessonProgress, type MyRiff, type PracticeSession, type ReviewLog, type Settings, type Song, type StepId,
 } from '../storage/types';
 import { newCardState, review } from '../learning/srs';
 
@@ -18,12 +18,13 @@ export interface Data {
   bpm: BpmEntry[];
   goals: Goal[];
   songs: Song[];
+  riffs: MyRiff[];
   lastRoute: string;
 }
 
 const EMPTY: Data = {
   settings: DEFAULT_SETTINGS, lessonProgress: {}, attempts: [], customCards: [], cardStates: {}, reviews: [],
-  sessions: [], activeSession: null, bpm: [], goals: [], songs: [], lastRoute: '/',
+  sessions: [], activeSession: null, bpm: [], goals: [], songs: [], riffs: [], lastRoute: '/',
 };
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
@@ -43,7 +44,7 @@ function useStoreImpl() {
       setStorageKind(db.kind);
       setStorageError(error);
       try {
-        const [kv, lp, attempts, customCards, cardStates, reviews, sessions, bpm, goals, songs] = await Promise.all([
+        const [kv, lp, attempts, customCards, cardStates, reviews, sessions, bpm, goals, songs, riffs] = await Promise.all([
           db.getAll<{ key: string; value: unknown }>('kv'),
           db.getAll<LessonProgress>('lessonProgress'),
           db.getAll<Attempt>('attempts'),
@@ -54,6 +55,7 @@ function useStoreImpl() {
           db.getAll<BpmEntry>('bpm'),
           db.getAll<Goal>('goals'),
           db.getAll<Song>('songs'),
+          db.getAll<MyRiff>('riffs'),
         ]);
         const kvMap = Object.fromEntries(kv.map((k) => [k.key, k.value]));
         const loaded: Data = ({
@@ -68,6 +70,7 @@ function useStoreImpl() {
           bpm: bpm.sort((a, b) => a.ts - b.ts),
           goals,
           songs,
+          riffs: riffs.sort((a, b) => a.createdAt - b.createdAt),
           lastRoute: (kvMap.lastRoute as string) ?? '/',
         });
         dataRef.current = loaded;
@@ -227,6 +230,15 @@ function useStoreImpl() {
         persist((db) => db.delete('songs', id));
         commit({ ...cur(), songs: cur().songs.filter((x) => x.id !== id) });
       },
+      saveRiff(r: MyRiff) {
+        persist((db) => db.put('riffs', r));
+        const list = cur().riffs.filter((x) => x.id !== r.id);
+        commit({ ...cur(), riffs: [...list, r].sort((a, b) => a.createdAt - b.createdAt) });
+      },
+      deleteRiff(id: string) {
+        persist((db) => db.delete('riffs', id));
+        commit({ ...cur(), riffs: cur().riffs.filter((x) => x.id !== id) });
+      },
       dismissStorageError() {
         setStorageError(undefined);
       },
@@ -248,6 +260,7 @@ function useStoreImpl() {
     bpm: data.bpm,
     goals: data.goals,
     songs: data.songs,
+    riffs: data.riffs,
     lastRoute: data.lastRoute,
   }), [data]);
 
@@ -257,7 +270,7 @@ function useStoreImpl() {
     await db.replaceAll({
       kv: [{ key: 'settings', value: b.settings }, { key: 'activeSession', value: b.activeSession }, { key: 'lastRoute', value: b.lastRoute }],
       lessonProgress: b.lessonProgress, attempts: b.attempts, customCards: b.customCards, cardStates: b.cardStates,
-      reviews: b.reviews, sessions: b.sessions, bpm: b.bpm, goals: b.goals, songs: b.songs,
+      reviews: b.reviews, sessions: b.sessions, bpm: b.bpm, goals: b.goals, songs: b.songs, riffs: b.riffs,
     });
     // relê do banco para obter as chaves geradas
     const [attempts, bpm, reviews] = await Promise.all([db.getAll<Attempt>('attempts'), db.getAll<BpmEntry>('bpm'), db.getAll<ReviewLog>('reviews')]);
@@ -273,6 +286,7 @@ function useStoreImpl() {
       bpm: bpm.sort((x, y) => x.ts - y.ts),
       goals: b.goals,
       songs: b.songs,
+      riffs: b.riffs,
       lastRoute: b.lastRoute,
     });
   }, [commit]);
@@ -280,7 +294,7 @@ function useStoreImpl() {
   const resetAll = useCallback(async () => {
     const db = dbRef.current;
     if (!db) return;
-    await db.replaceAll({ kv: [], lessonProgress: [], attempts: [], customCards: [], cardStates: [], reviews: [], sessions: [], bpm: [], goals: [], songs: [] });
+    await db.replaceAll({ kv: [], lessonProgress: [], attempts: [], customCards: [], cardStates: [], reviews: [], sessions: [], bpm: [], goals: [], songs: [], riffs: [] });
     commit(EMPTY);
   }, [commit]);
 

@@ -8,7 +8,7 @@ import { midiAt, STANDARD_TUNING, type Tuning } from './fretboard';
  *   `h3:14`       hammer-on vindo da nota anterior na mesma corda
  *   `p3:12`       pull-off
  *   `/3:14` `\3:12` slide subindo / descendo
- *   `2:13b2`      bend de 2 semitons (1 tom); `b1` = meio tom
+ *   `2:13b2`      bend de 2 semitons (1 tom); `b1` = meio tom; `b3` = 1 tom e meio
  *   `2:13pb2`     pré-bend (já soa dobrada)
  *   `r2:13`       solta o bend até a casa marcada
  *   `~` no fim    vibrato
@@ -55,12 +55,15 @@ export interface Phrase {
 
 const DURS: Record<string, number> = { w: 4, 'h.': 3, h: 2, q: 1, 'q.': 1.5, e: 0.5, 'e.': 0.75, s: 0.25, t: 1 / 3, x: 1 / 6 };
 
-const TOKEN = /^([hp/\\r]?)(\d):(\d{1,2})((?:\+\d:\d{1,2})*)(pb[12]|b[12])?(~)?(?:@(w|h\.?|q\.?|e\.?|s|t|x))?(~)?$/;
+const TOKEN = /^([hp/\\r]?)(\d):(\d{1,2})((?:\+\d:\d{1,2})*)(pb[123]|b[123])?(~)?(?:@(w|h\.?|q\.?|e\.?|s|t|x))?(~)?$/;
 const REST = /^-(?:@(w|h\.?|q\.?|e\.?|s|t|x))?$/;
 
 const EPS = 1e-6;
 
-export function parsePhrase(src: string, beatsPerBar = 4): Phrase {
+/**
+ * `padLast`: completa o último compasso com pausa em vez de recusar (riffs digitados).
+ */
+export function parsePhrase(src: string, beatsPerBar = 4, opts: { padLast?: boolean } = {}): Phrase {
   const events: TabEvent[] = [];
   let dur = 1;
   let t = 0;
@@ -121,7 +124,12 @@ export function parsePhrase(src: string, beatsPerBar = 4): Phrase {
     events.push(ev);
     t += dur;
   }
-  const tail = t - barStart;
+  let tail = t - barStart;
+  if (opts.padLast && tail > EPS && tail < beatsPerBar - EPS) {
+    events.push({ notes: [], dur: beatsPerBar - tail, start: t, bar, beatInBar: tail, tech: 'pick' });
+    t += beatsPerBar - tail;
+    tail = beatsPerBar;
+  }
   if (tail > EPS && Math.abs(tail - beatsPerBar) > EPS) throw new Error(`Último compasso tem ${tail.toFixed(2)} tempos (esperado ${beatsPerBar}).`);
   const bars = tail > EPS ? bar + 1 : bar;
   return { events, bars, totalBeats: t };

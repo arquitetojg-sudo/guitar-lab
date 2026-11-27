@@ -7,7 +7,7 @@ import { openDB, type IDBPDatabase } from 'idb';
  */
 
 export const DB_NAME = 'guitar-lab';
-export const DB_VERSION = 1;
+export const DB_VERSION = 2;
 
 export const STORES = {
   kv: { keyPath: 'key' },
@@ -20,6 +20,7 @@ export const STORES = {
   bpm: { keyPath: 'id', autoIncrement: true },
   goals: { keyPath: 'id' },
   songs: { keyPath: 'id' },
+  riffs: { keyPath: 'id' },
 } as const;
 
 export type StoreName = keyof typeof STORES;
