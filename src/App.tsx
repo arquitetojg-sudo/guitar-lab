@@ -22,6 +22,7 @@ import { MorePage } from './pages/More';
 import { LicksPage } from './pages/Licks';
 import { BackingsPage } from './pages/Backings';
 import { MyRiffsPage } from './pages/MyRiffs';
+import { ImprovPage } from './pages/Improv';
 import { useUpdateBanner } from './app/pwa';
 
 export interface NavItem {
@@ -71,7 +72,7 @@ function Page({ path, parts }: { path: string; parts: string[] }): ReactNode {
     case 'tecnica': return <TechniquePage />;
     case 'escalas': return <ScalesPage />;
     case 'acordes': return <ChordsPage />;
-    case 'improvisacao': return <PlannedPage kind="improvisacao" />;
+    case 'improvisacao': return <ImprovPage />;
     case 'ouvido': return <PlannedPage kind="ouvido" />;
     case 'musicas': return <SongsPage />;
     case 'evolucao': return <ProgressPage />;
