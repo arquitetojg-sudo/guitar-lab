@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../app/store';
-import { href } from '../app/router';
+import { href, navigate } from '../app/router';
 import { BACKINGS, chordName, transposeBacking } from '../content/backings';
 import { IMPROV_STAGES, IMPROV_TIPS } from '../content/improv';
 import { keyTonic, nameShort, noteInKey } from '../content/keys';
@@ -11,13 +11,31 @@ import { KeyPicker } from '../ui/KeyPicker';
 import { openStringLabels } from '../ui/marks';
 import { audioSupported } from '../ui/audio';
 import { BackingPlayer } from '../ui/phrasePlayer';
+import { MixLab } from './ImprovMix';
 
 const PENTA = new Set([0, 3, 5, 7, 10]);
 const PAIRS = [6, 5, 4, 3, 2];
 const BASE_IDS = ['groove-gm', 'blues-menor', 'slow-blues', 'rock-gm-f-eb', 'funk-dorico', 'balada-gm'];
 const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
-export function ImprovPage() {
+export function ImprovPage({ mode }: { mode?: string }) {
+  return (
+    <div className="stack-l">
+      <div>
+        <h1>Laboratório de improvisação</h1>
+        <span className="badge">Prática guiada · as aulas da Fase 6 (com quiz) estão em preparação</span>
+      </div>
+      <div className="seg" role="group" aria-label="Exercício">
+        <button aria-pressed={mode !== 'mistura'} onClick={() => navigate('/improvisacao')}>Quadradinho</button>
+        <button aria-pressed={mode === 'mistura'} onClick={() => navigate('/improvisacao/mistura')}>Maior + menor</button>
+      </div>
+      <KeyPicker />
+      {mode === 'mistura' ? <MixLab /> : <FragmentLab />}
+    </div>
+  );
+}
+
+function FragmentLab() {
   const { data } = useStore();
   const st = data.settings;
   const prefs = { naming: st.naming, accidentals: st.accidentals };
@@ -114,14 +132,10 @@ export function ImprovPage() {
   }
 
   return (
-    <div className="stack-l">
+    <>
       <div>
-        <h1>Laboratório de improvisação</h1>
-        <p className="muted">Fraseado com restrição: improvisar com só 4 notas (um “quadradinho” de duas cordas de um box) e ir abrindo o espaço aos poucos. Menos notas obrigam você a variar ritmo, expressão e ideias.</p>
-        <span className="badge">Prática guiada · as aulas da Fase 6 (com quiz) estão em preparação</span>
+        <p className="muted" style={{ margin: 0 }}>Fraseado com restrição: improvisar com só 4 notas (um “quadradinho” de duas cordas de um box) e ir abrindo o espaço aos poucos. Menos notas obrigam você a variar ritmo, expressão e ideias.</p>
       </div>
-
-      <KeyPicker />
 
       <section className="panel stack">
         <h2 style={{ margin: 0 }}>1. Escolha o quadradinho</h2>
@@ -209,6 +223,6 @@ export function ImprovPage() {
           <li><a href={href('/licks/frase-pergunta-resposta')}><strong>Pergunta e resposta</strong></a> — exemplo pronto de frase e resposta.</li>
         </ul>
       </section>
-    </div>
+    </>
   );
 }

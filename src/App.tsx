@@ -72,7 +72,7 @@ function Page({ path, parts }: { path: string; parts: string[] }): ReactNode {
     case 'tecnica': return <TechniquePage />;
     case 'escalas': return <ScalesPage />;
     case 'acordes': return <ChordsPage />;
-    case 'improvisacao': return <ImprovPage />;
+    case 'improvisacao': return <ImprovPage mode={b} />;
     case 'ouvido': return <PlannedPage kind="ouvido" />;
     case 'musicas': return <SongsPage />;
     case 'evolucao': return <ProgressPage />;
