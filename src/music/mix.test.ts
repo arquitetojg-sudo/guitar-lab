@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { noteInKey } from '../content/keys';
+import { keyTonic, noteInKey } from '../content/keys';
+import { BACKINGS, chordName, transposeBacking } from '../content/backings';
 import { noteNameEn } from './notes';
 import { mixPositions, mixRegion, mixTargets, thirdPulls, MAJOR_PENTA, MINOR_PENTA } from './mix';
 
@@ -35,5 +36,20 @@ describe('penta maior + menor (gabarito à mão)', () => {
     expect([noteNameEn(noteInKey(7, 3)), noteNameEn(noteInKey(7, 4))]).toEqual(['B♭', 'B']);
     expect([noteNameEn(noteInKey(3, 3)), noteNameEn(noteInKey(3, 4))]).toEqual(['G♭', 'G']); // Mi♭
     expect([noteNameEn(noteInKey(4, 3)), noteNameEn(noteInKey(4, 4))]).toEqual(['G', 'G♯']); // Mi
+  });
+  it('tom maior: tônica e terças com a grafia de tom maior', () => {
+    // pc 8: Sol♯ menor, mas Lá♭ maior; b3 de Lá♭ = Dó♭, 3 = Dó
+    expect(noteNameEn(keyTonic(8))).toBe('G♯');
+    expect(noteNameEn(keyTonic(8, 'major'))).toBe('A♭');
+    expect([noteNameEn(noteInKey(8, 3, 'major')), noteNameEn(noteInKey(8, 4, 'major'))]).toEqual(['C♭', 'C']);
+    // pc 1: Dó♯ menor, mas Ré♭ maior
+    expect(noteNameEn(keyTonic(1, 'major'))).toBe('D♭');
+  });
+  it('blues shuffle maior em Lá♭ e em Mi (cifras à mão)', () => {
+    const b = BACKINGS.find((x) => x.id === 'blues-shuffle')!;
+    const names = (k: number) => [...new Set(transposeBacking(b, k, 'major').bars.map(chordName))].join(' ');
+    expect(names(8)).toBe('A♭7 D♭7 E♭7');
+    expect(names(4)).toBe('E7 A7 B7');
+    expect(names(7)).toBe('G7 C7 D7');
   });
 });

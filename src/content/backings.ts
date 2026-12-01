@@ -1,5 +1,5 @@
 import { CHORD_QUALITIES, LETTERS, chordNotes, chordSymbol, mod12, parseNote, pcOf, spellAbove, type ChordQuality, type SpelledNote } from '../music';
-import { HOME_KEY, keyTonic } from './keys';
+import { HOME_KEY, keyTonic, type KeyMode } from './keys';
 
 /**
  * Bases originais para improvisar com a pentatônica menor.
@@ -208,11 +208,14 @@ export const STYLE_LABEL: Record<BackingStyle, string> = {
   slow: 'Blues lento',
 };
 
-/** Leva a base de Sol menor para o tom `keyPc`, regrafando cada acorde pelo grau. */
-export function transposeBacking(b: Backing, keyPc: number): Backing {
+/**
+ * Leva a base de Sol para o tom `keyPc`, regrafando cada acorde pelo grau.
+ * `mode` escolhe a grafia da tônica (blues maior em Lá♭, e não em Sol♯).
+ */
+export function transposeBacking(b: Backing, keyPc: number, mode: KeyMode = 'minor'): Backing {
   if (mod12(keyPc) === HOME_KEY) return b;
   const from = keyTonic(HOME_KEY);
-  const to = keyTonic(keyPc);
+  const to = keyTonic(keyPc, mode);
   return {
     ...b,
     bars: b.bars.map((ch) => {

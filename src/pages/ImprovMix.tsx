@@ -4,7 +4,7 @@ import { href } from '../app/router';
 import { BACKINGS, chordName, chordRootPc, transposeBacking } from '../content/backings';
 import { MIX_STAGES } from '../content/improv';
 import { keyTonic, nameShort, noteInKey } from '../content/keys';
-import { INTERVALS, mod12 } from '../music';
+import { INTERVALS, mod12, type SpelledNote } from '../music';
 import { MAJOR_PENTA, MINOR_PENTA, MIX, mixPositions, mixRegion, mixTargets, thirdPulls } from '../music/mix';
 import { Fretboard, type Mark } from '../ui/Fretboard';
 import { openStringLabels } from '../ui/marks';
@@ -18,7 +18,7 @@ export function MixLab() {
   const st = data.settings;
   const prefs = { naming: st.naming, accidentals: st.accidentals };
   const key = st.practiceKey;
-  const tonic = nameShort(keyTonic(key), st.naming);
+  const tonic = nameShort(keyTonic(key, 'major'), st.naming);
 
   const [stageIdx, setStageIdx] = useState(0);
   const stage = MIX_STAGES[stageIdx];
@@ -28,7 +28,7 @@ export function MixLab() {
     timer.reset(MIX_STAGES[i].minutes * 60);
   };
 
-  const base = useMemo(() => transposeBacking(BACKINGS.find((b) => b.id === 'blues-shuffle')!, key), [key]);
+  const base = useMemo(() => transposeBacking(BACKINGS.find((b) => b.id === 'blues-shuffle')!, key, 'major'), [key]);
   const [bpm, setBpm] = useState(84);
   const [running, setRunning] = useState(false);
   const [bar, setBar] = useState(-1);
@@ -87,13 +87,18 @@ export function MixLab() {
     for (const m of marks) if (m.role === 'root' && !targets.has(0)) m.role = 'muted';
   }
   const pulls = thirdPulls(key);
-  const b3Name = nameShort(noteInKey(key, 3), prefs.naming);
-  const thirdName = nameShort(noteInKey(key, 4), prefs.naming);
+  const b3Note = noteInKey(key, 3, 'major');
+  // Dó♭, Fá♭, Mi♯ e Si♯ estão certos pela grafia, mas vale dizer com que nota soam.
+  const ENH: Record<string, SpelledNote> = { 'C-1': { letter: 'B', acc: 0 }, 'F-1': { letter: 'E', acc: 0 }, 'E1': { letter: 'F', acc: 0 }, 'B1': { letter: 'C', acc: 0 } };
+  const b3Same = ENH[`${b3Note.letter}${b3Note.acc}`];
+  const b3Name = nameShort(b3Note, prefs.naming);
+  const b3Hint = b3Same ? `; mesmo som de ${nameShort(b3Same, prefs.naming)}` : '';
+  const thirdName = nameShort(noteInKey(key, 4, 'major'), prefs.naming);
 
   return (
     <>
       <p className="muted" style={{ margin: 0 }}>
-        Num blues com acordes maiores (I7–IV7–V7), as duas pentatônicas de {tonic} funcionam. A diferença está na terça: <strong>{b3Name} (b3)</strong> na menor, <strong>{thirdName} (3)</strong> na maior. Misturar bem é escolher a terça certa para o acorde que está soando.
+        Num blues com acordes maiores (I7–IV7–V7), as duas pentatônicas de {tonic} funcionam. A diferença está na terça: <strong>{b3Name} (b3{b3Hint})</strong> na menor, <strong>{thirdName} (3)</strong> na maior. Misturar bem é escolher a terça certa para o acorde que está soando.
       </p>
 
       <section className="panel stack">
@@ -119,7 +124,7 @@ export function MixLab() {
         {nowLabel && <p className="notice" aria-live="polite">{nowLabel}</p>}
         {stage.id === 'acorde' && (
           <p className="notice" aria-live="polite">
-            {bar < 0 ? 'Ligue a base para ver o acorde da vez.' : `${chordName(chord)} (${chordRole}): mire ${[...targets].map((s) => `${INTERVALS[s].short} (${nameShort(noteInKey(key, s), prefs.naming)})`).join(', ')}.`}
+            {bar < 0 ? 'Ligue a base para ver o acorde da vez.' : `${chordName(chord)} (${chordRole}): mire ${[...targets].map((s) => `${INTERVALS[s].short} (${nameShort(noteInKey(key, s, 'major'), prefs.naming)})`).join(', ')}.`}
           </p>
         )}
 

@@ -29,7 +29,7 @@ export function ImprovPage({ mode }: { mode?: string }) {
         <button aria-pressed={mode !== 'mistura'} onClick={() => navigate('/improvisacao')}>Quadradinho</button>
         <button aria-pressed={mode === 'mistura'} onClick={() => navigate('/improvisacao/mistura')}>Maior + menor</button>
       </div>
-      <KeyPicker />
+      <KeyPicker mode={mode === 'mistura' ? 'major' : 'minor'} />
       {mode === 'mistura' ? <MixLab /> : <FragmentLab />}
     </div>
   );

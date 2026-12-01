@@ -11,11 +11,14 @@ export const HOME_KEY = 7; // Sol
 /** Grau (número da letra) de cada distância em semitons, como na escala menor. */
 const DEGREE_OF_SEMIS = [1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7, 7];
 
-export const keyTonic = (keyPc: number): SpelledNote => conventionalRoot(mod12(keyPc), 'minor');
+export type KeyMode = 'minor' | 'major';
+
+/** Tônica com a grafia usual do tom (Sol♯ menor, mas Lá♭ maior). */
+export const keyTonic = (keyPc: number, mode: KeyMode = 'minor'): SpelledNote => conventionalRoot(mod12(keyPc), mode);
 
 /** Nota a `semis` semitons acima da tônica, com a grafia certa no tom. */
-export function noteInKey(keyPc: number, semis: number): SpelledNote {
-  return spellAbove(keyTonic(keyPc), DEGREE_OF_SEMIS[mod12(semis)], mod12(semis));
+export function noteInKey(keyPc: number, semis: number, mode: KeyMode = 'minor'): SpelledNote {
+  return spellAbove(keyTonic(keyPc, mode), DEGREE_OF_SEMIS[mod12(semis)], mod12(semis));
 }
 
 /** Notas da pentatônica menor do tom (1 b3 4 5 b7). */
