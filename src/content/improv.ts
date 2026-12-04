@@ -75,13 +75,40 @@ export const IMPROV_TIPS = [
 /* ---------- Solo comentado ---------- */
 
 /**
- * Um solo curto e ORIGINAL de 12 compassos sobre o "Blues shuffle maior", escrito
- * em Sol (G7 G7 G7 G7 | C7 C7 G7 G7 | D7 C7 G7 D7) e levado a outro tom
- * deslocando o desenho. Regra de composição (conferida nos testes): toda nota de
- * 1 tempo ou mais é nota do acorde da vez, e a 3ª maior do tom nunca soa no IV7.
- * Comentários por compasso: `{n:x}` = nota a x semitons da tônica, `{c:x}` = cifra.
+ * Solos curtos e ORIGINAIS sobre as bases do app, escritos em Sol (maior ou menor,
+ * conforme a base) e levados a outro tom deslocando o desenho. Regra de composição
+ * (conferida nos testes): toda nota de 1 tempo ou mais é nota do acorde da vez.
+ * O solo pode ter mais compassos que a base (a base repete: compasso b usa o
+ * acorde `b % base.bars.length`). Comentários por compasso: `{n:x}` = nota a x
+ * semitons da tônica, `{c:x}` = cifra do compasso x do solo.
  */
-export const SOLO_DEMO = {
+export type SoloStudy = 'menor' | 'maior' | 'mistura';
+
+export const SOLO_STUDY_LABEL: Record<SoloStudy, string> = {
+  menor: 'Penta menor',
+  maior: 'Penta maior',
+  mistura: 'Maior + menor',
+};
+
+export const SOLO_STUDY_ABOUT: Record<SoloStudy, string> = {
+  menor: 'Bases em tom menor: só a penta menor. A maior choca com o acorde menor.',
+  maior: 'Bases em tom maior, som aberto: a penta maior pura.',
+  mistura: 'Bases com acorde maior (ou com sétima) na tônica: as duas pentas, escolhendo a 3ª certa para cada acorde.',
+};
+
+export interface SoloDemo {
+  id: string;
+  study: SoloStudy;
+  /** id da base em `BACKINGS`. */
+  base: string;
+  bpm: number;
+  tab: string;
+  comments: string[];
+}
+
+const BLUES_SHUFFLE: SoloDemo = {
+  id: 'solo-blues-shuffle',
+  study: 'mistura',
   base: 'blues-shuffle',
   bpm: 80,
   tab: [
@@ -113,6 +140,64 @@ export const SOLO_DEMO = {
     '{c:11} (virada): três notas do acorde, {n:11}, {n:2} e {n:7}, puxando de volta para o começo.',
   ],
 };
+
+/** Rock menor (Gm F Eb F), 8 compassos = a base duas vezes. Só penta menor, box 1. */
+const ROCK_MENOR: SoloDemo = {
+  id: 'solo-rock-menor',
+  study: 'menor',
+  base: 'rock-gm-f-eb',
+  bpm: 90,
+  tab: [
+    '-@e 1:3@e 2:6@e 1:3@e 2:3@h', // Gm: para no Ré (5ª)
+    '2:6@q 2:3@e 2:6@e 3:5@h~', // F: Fá (fundamental), Dó (5ª)
+    '-@q 3:3@e 3:5@e 3:3@h~', // Eb: Si♭ (5ª do Eb)
+    '4:3@e 4:5@e 3:3@e 3:5@e 2:6@h', // F: sobe e para no Fá
+    '3:5b2@h r3:5@e 3:3@e 4:5@q', // Gm: bend Dó → Ré, solta, desce ao Sol
+    '2:6@e 2:3@e 3:5@q 3:3@e 4:5@e 4:3@q', // F: Dó e Fá
+    '4:5@h~ 3:3@q 4:5@q', // Eb: Sol (3ª do Eb)
+    '-@q 3:5@q 3:3@e 3:5@e 4:3@q', // F: Dó e Fá, prepara a volta
+  ].join(' | '),
+  comments: [
+    '{c:0}: frase curta no box 1, parando no {n:7}, a 5ª do acorde.',
+    '{c:1}: o {n:10} é a fundamental do acorde e o {n:5} a 5ª. A frase repousa no {n:5}.',
+    '{c:2}: a fundamental dele ({n:8}) não está na penta, mas o {n:3} é a 5ª do acorde e serve de repouso.',
+    '{c:3}: subida pela penta terminando no {n:10}, a fundamental do acorde.',
+    '{c:4}: bend de {n:5} até {n:7} (a 5ª do acorde), solta e desce até o {n:0}.',
+    '{c:5}: as mesmas notas do compasso 2 com outro ritmo: repousa no {n:5} e no {n:10}.',
+    '{c:6}: o {n:0} é a 3ª do {c:6}: nota longa com vibrato. A mesma nota muda de papel quando o acorde troca.',
+    '{c:7}: {n:5} e {n:10}, notas do acorde, preparando a volta para o {c:0}.',
+  ],
+};
+
+/** Pop (G D Em C), 8 compassos = a base duas vezes. Só penta maior, box 2. */
+const POP_MAIOR: SoloDemo = {
+  id: 'solo-pop-maior',
+  study: 'maior',
+  base: 'pop-maior',
+  bpm: 90,
+  tab: [
+    '-@e 3:4@e 2:3@e 2:5@e 2:3@h~', // G: para no Ré (5ª)
+    '3:2@q 3:4@e 3:2@e 2:3@h', // D: Lá (5ª), Ré (fundamental)
+    '4:2@q 4:5@e 3:2@e 3:4@h~', // Em: Mi e Si
+    '2:5@h 2:3@e 2:5@e 1:3@q', // C: Mi (3ª), Sol (5ª)
+    '1:3@e 1:5@e 1:3@e 2:5@e 2:3@q 3:4@q', // G: desce até Si
+    '3:2@h~ 2:3@e 2:5@e 2:3@q', // D: Lá longo
+    '2:3@e 2:5@e 1:3@h~ 2:5@q', // Em: Sol (3ª do Em)
+    '2:5@q 2:3@e 3:4@e 4:5@h', // C: Mi e Sol, prepara a volta
+  ].join(' | '),
+  comments: [
+    '{c:0}: começa na 3ª ({n:4}) e repousa no {n:7}, a 5ª do acorde.',
+    '{c:1}: {n:2} é a 5ª do acorde e {n:7} a fundamental: são as duas notas longas.',
+    '{c:2}: o acorde menor do campo. O {n:9} é a fundamental dele e o {n:4} a 5ª. Mesmo desenho, outro centro: a penta maior de {n:0} tem as mesmas notas da penta menor de {n:9}.',
+    '{c:3}: repousa no {n:9}, a 3ª do acorde, e termina no {n:0}, a 5ª.',
+    '{c:4}: desce pela penta e para no {n:7} e no {n:4}, notas do acorde.',
+    '{c:5}: nota longa no {n:2} (5ª do acorde) com vibrato.',
+    '{c:6}: o {n:0} longo é a 3ª do {c:6}.',
+    '{c:7}: {n:9} (3ª do acorde) e descida até o {n:0}, a 5ª do {c:7}, preparando a volta para o {c:0}.',
+  ],
+};
+
+export const SOLO_DEMOS: SoloDemo[] = [BLUES_SHUFFLE, ROCK_MENOR, POP_MAIOR];
 
 /* ---------- Penta maior + menor sobre blues maior ---------- */
 

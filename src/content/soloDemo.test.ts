@@ -1,14 +1,77 @@
 import { describe, expect, it } from 'vitest';
-import { SOLO_DEMO } from './improv';
+import { SOLO_DEMOS } from './improv';
 import { BACKINGS, chordPcs, chordRootPc, transposeBacking } from './backings';
 import { keyedTab } from './licks';
 import { midiAt, mod12, noteNameEn, spellPc } from '../music';
 import { boxPositions, mainBox, noteBox, noteOverChord, pentasOf } from '../music/mix';
-import { phrasePositions } from '../music/tab';
+import { eventPitches, phrasePositions } from '../music/tab';
 
+const SOLO_DEMO = SOLO_DEMOS.find((s) => s.id === 'solo-blues-shuffle')!;
 const base = BACKINGS.find((b) => b.id === SOLO_DEMO.base)!;
 const inG = keyedTab(SOLO_DEMO.tab, 7).phrase;
 const name = (s: number, f: number) => noteNameEn(spellPc(mod12(midiAt(s, f)), 'flat'));
+const pcName = (m: number) => noteNameEn(spellPc(mod12(m), 'flat'));
+
+/** Notas longas (≥ 1 tempo) de um solo em Sol, pela altura que SOA no fim (bend incluído). */
+const longNotes = (id: string) => {
+  const s = SOLO_DEMOS.find((x) => x.id === id)!;
+  return keyedTab(s.tab, 7).phrase.events
+    .filter((e) => e.notes.length > 0 && e.dur >= 1)
+    .map((e) => `${e.bar + 1}:${pcName(eventPitches(e)[0].end)}`);
+};
+
+describe('todos os solos comentados', () => {
+  for (const s of SOLO_DEMOS) {
+    const b = BACKINGS.find((x) => x.id === s.base)!;
+    const p = keyedTab(s.tab, 7).phrase;
+    const chordAt = (bar: number) => b.bars[bar % b.bars.length];
+    it(`${s.id}: base existe, ciclos inteiros, um comentário por compasso`, () => {
+      expect(b).toBeDefined();
+      expect(p.bars % b.bars.length).toBe(0);
+      expect(s.comments.length).toBe(p.bars);
+    });
+    it(`${s.id}: toda nota longa (pela altura que soa) é nota do acorde`, () => {
+      for (const e of p.events) {
+        if (e.notes.length === 0 || e.dur < 1) continue;
+        const ch = chordAt(e.bar);
+        expect(noteOverChord(eventPitches(e)[0].end, chordRootPc(ch), chordPcs(ch)).tone, `compasso ${e.bar + 1}`).toBe(true);
+      }
+    });
+    it(`${s.id}: nenhuma 3ª maior sobre acorde menor`, () => {
+      for (const e of p.events) {
+        const ch = chordAt(e.bar);
+        if (!ch.quality.tones.some((t) => t.semitones === 3)) continue;
+        for (const pt of eventPitches(e)) expect(mod12(pt.end - chordRootPc(ch)), `compasso ${e.bar + 1}`).not.toBe(4);
+      }
+    });
+    it(`${s.id}: cabe no braço em todos os tons`, () => {
+      for (let k = 0; k < 12; k++) expect(keyedTab(s.tab, k).warning ?? '').not.toMatch(/cordas soltas/);
+    });
+  }
+
+  it('rock menor (Gm F Eb F ×2): notas longas à mão', () => {
+    // Gm = Sol Si♭ Ré · F = Fá Lá Dó · Eb = Mi♭ Sol Si♭
+    expect(longNotes('solo-rock-menor')).toEqual([
+      '1:D', '2:F', '2:C', '3:B♭', '4:F', '5:D', '5:G', '6:C', '6:F', '7:G', '7:B♭', '7:G', '8:C', '8:F',
+    ]);
+  });
+
+  it('pop maior (G D Em C ×2): notas longas à mão', () => {
+    // G = Sol Si Ré · D = Ré Fá♯ Lá · Em = Mi Sol Si · C = Dó Mi Sol
+    expect(longNotes('solo-pop-maior')).toEqual([
+      '1:D', '2:A', '2:D', '3:E', '3:B', '4:E', '4:G', '5:D', '5:B', '6:A', '6:D', '7:G', '7:E', '8:E', '8:G',
+    ]);
+  });
+
+  it('rock menor: com só a penta menor em estudo, toda nota está no box 1', () => {
+    const s = SOLO_DEMOS.find((x) => x.id === 'solo-rock-menor')!;
+    const p = keyedTab(s.tab, 7).phrase;
+    const mains = { minorPentatonic: mainBox(7, 'minorPentatonic', phrasePositions(p)) };
+    const notes = p.events.map((e) => e.notes[0] ?? null);
+    const boxes = new Set(p.events.map((_, i) => i).filter((i) => notes[i]).map((i) => noteBox(7, notes, i, mains, ['minorPentatonic']).box?.box));
+    expect([...boxes]).toEqual([1]);
+  });
+});
 
 describe('solo comentado (gabarito à mão, em Sol)', () => {
   it('12 compassos, um comentário por compasso, sobre o blues shuffle maior', () => {

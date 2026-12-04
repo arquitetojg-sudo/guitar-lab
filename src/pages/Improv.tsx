@@ -12,7 +12,7 @@ import { openStringLabels } from '../ui/marks';
 import { audioSupported } from '../ui/audio';
 import { BackingPlayer } from '../ui/phrasePlayer';
 import { MixLab } from './ImprovMix';
-import { SoloDemo } from './ImprovSolo';
+import { SoloDemoPage } from './ImprovSolo';
 
 const PENTA = new Set([0, 3, 5, 7, 10]);
 const PAIRS = [6, 5, 4, 3, 2];
@@ -31,8 +31,8 @@ export function ImprovPage({ mode }: { mode?: string }) {
         <button aria-pressed={mode === 'mistura'} onClick={() => navigate('/improvisacao/mistura')}>Maior + menor</button>
         <button aria-pressed={mode === 'solo'} onClick={() => navigate('/improvisacao/solo')}>Solo comentado</button>
       </div>
-      <KeyPicker mode={mode === 'mistura' || mode === 'solo' ? 'major' : 'minor'} />
-      {mode === 'mistura' ? <MixLab /> : mode === 'solo' ? <SoloDemo /> : <FragmentLab />}
+      {mode !== 'solo' && <KeyPicker mode={mode === 'mistura' ? 'major' : 'minor'} />}
+      {mode === 'mistura' ? <MixLab /> : mode === 'solo' ? <SoloDemoPage /> : <FragmentLab />}
     </div>
   );
 }

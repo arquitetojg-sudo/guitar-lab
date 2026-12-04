@@ -62,12 +62,14 @@ export function noteBox(
   notes: ({ string: number; fret: number } | null)[],
   i: number,
   mains: Partial<Record<PentaId, BoxRef | null>>,
+  /** Pentas em estudo (só menor, só maior ou as duas). */
+  allowed: PentaId[] = ['minorPentatonic', 'majorPentatonic'],
 ): { scales: PentaId[]; box: BoxRef | null } {
   const n = notes[i];
   if (!n) return { scales: [], box: null };
   const scalesAt = (k: number) => {
     const x = notes[k];
-    return x ? pentasOf(midiAt(x.string, x.fret) - keyPc) : [];
+    return x ? pentasOf(midiAt(x.string, x.fret) - keyPc).filter((s) => allowed.includes(s)) : [];
   };
   const scales = scalesAt(i);
   let scale: PentaId | null = scales.length === 1 ? scales[0] : null;
