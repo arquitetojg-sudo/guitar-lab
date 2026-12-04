@@ -108,7 +108,7 @@ export interface PhraseHandle {
 /** Toca a frase; `onEvent(i)` avisa qual evento está soando (−1 no fim). */
 export function playPhrase(
   phrase: Phrase,
-  opts: { bpm: number; feel: 'straight' | 'shuffle'; instrument: Instrument; loop?: boolean; onEvent?: (i: number) => void },
+  opts: { bpm: number; feel: 'straight' | 'shuffle'; instrument: Instrument; loop?: boolean; onEvent?: (i: number) => void; at?: number },
 ): PhraseHandle | null {
   const ac = getAudio();
   if (!ac) return null;
@@ -184,7 +184,8 @@ export function playPhrase(
     }
   };
 
-  let t0 = ac.currentTime + 0.08;
+  // `at`: instante exato (relógio do áudio) para começar junto com uma base
+  let t0 = opts.at ?? ac.currentTime + 0.08;
   run(t0);
   const scheduleNext = () => {
     const next = t0 + total;
@@ -314,7 +315,8 @@ export class BackingPlayer {
     return this.timer !== null;
   }
 
-  start(backing: Backing) {
+  /** `at`: instante (relógio do áudio) do primeiro tempo; padrão: daqui a 0,1 s. */
+  start(backing: Backing, at?: number) {
     const ac = getAudio();
     if (!ac) return;
     this.stop();
@@ -323,7 +325,7 @@ export class BackingPlayer {
     const chordsOut = withVerb(ac, 0.35);
     const pat = PATTERNS[backing.style];
     let step = 0;
-    let next = ac.currentTime + 0.1;
+    let next = at ?? ac.currentTime + 0.1;
     const tick = () => {
       const b = this.backing;
       if (!b) return;

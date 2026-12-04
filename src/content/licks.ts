@@ -883,7 +883,12 @@ export interface KeyedPhrase {
 /** A frase do lick no tom pedido, com as casas calculadas pela altura. */
 export function lickPhrase(l: Lick, keyPc: number): KeyedPhrase {
   if (l.gen) return { phrase: parsePhrase(l.gen(mod12(keyPc))), shift: 0 };
-  const base = parsePhrase(l.tab!);
+  return keyedTab(l.tab!, keyPc);
+}
+
+/** Tab escrita em Sol levada para o tom `keyPc` deslocando o desenho (até a 14; se não der, até a 17 com aviso). */
+export function keyedTab(tab: string, keyPc: number): KeyedPhrase {
+  const base = parsePhrase(tab);
   const s = transposeShift(base, HOME_KEY, keyPc, 14);
   if (s !== null) return { phrase: shiftPhrase(base, s), shift: s };
   const far = transposeShift(base, HOME_KEY, keyPc, 17);

@@ -52,6 +52,14 @@ export function thirdPulls(keyPc: number): { string: number; from: number; to: n
   return out;
 }
 
+/**
+ * Papel de uma nota (altura MIDI) sobre o acorde da vez: distância em semitons até a
+ * fundamental do acorde e se ela é nota do acorde (onde a frase pode repousar).
+ */
+export function noteOverChord(midi: number, chordRootPc: number, chordTonePcs: number[]): { semis: number; tone: boolean } {
+  return { semis: mod12(midi - chordRootPc), tone: chordTonePcs.includes(mod12(midi)) };
+}
+
 /** Notas do acorde dominante (1 3 5 b7) sobre `chordRootSemis` que estão nas duas pentas juntas. */
 export function mixTargets(chordRootSemis: number): number[] {
   return [0, 4, 7, 10].map((x) => mod12(chordRootSemis + x)).filter((s) => MIX.includes(s));
