@@ -11,6 +11,18 @@ import type { Instrument } from '../music/fretboard';
 let ctx: AudioContext | null = null;
 const cache = new Map<string, AudioBuffer>();
 
+/**
+ * Deslocamento (semitons) de TODO som de nota do app, para casar com uma afinação
+ * abaixada (Mi♭ = -1, Ré = -2). Desenhos e nomes não mudam; só o que soa.
+ */
+let pitchOffset = 0;
+export function setPitchOffset(semitones: number) {
+  pitchOffset = semitones;
+}
+export function getPitchOffset() {
+  return pitchOffset;
+}
+
 export function audioSupported(): boolean {
   return typeof window !== 'undefined' && ('AudioContext' in window || 'webkitAudioContext' in window);
 }
@@ -25,7 +37,8 @@ export function getAudio(): AudioContext | null {
   return ctx;
 }
 
-export function pluckBuffer(ac: AudioContext, midi: number, instrument: Instrument): AudioBuffer {
+export function pluckBuffer(ac: AudioContext, written: number, instrument: Instrument): AudioBuffer {
+  const midi = written + pitchOffset;
   const key = `${midi}-${instrument}`;
   const hit = cache.get(key);
   if (hit) return hit;

@@ -2,7 +2,9 @@ import { useRef, useState } from 'react';
 import { useStore, uid } from '../app/store';
 import { BackupError, backupFileName, parseBackup } from '../storage/backup';
 import { DEFAULT_SETTINGS, type SessionBlock, type Settings } from '../storage/types';
-import { TUNINGS } from '../music/fretboard';
+import { DOWN_TUNINGS, downTuning, soundingOpenStrings } from '../music/fretboard';
+import { spellPc, mod12 } from '../music/notes';
+import { nameShort } from '../content/keys';
 import { installInstructions, useInstallPrompt } from '../app/pwa';
 
 const KINDS: { id: SessionBlock['kind']; label: string }[] = [
@@ -35,6 +37,8 @@ export function SettingsPage() {
   const instr = installInstructions();
   const blocks = st.sessionBlocks;
   const setBlocks = (b: SessionBlock[]) => set({ sessionBlocks: b });
+  const tuning = downTuning(st.tuningId);
+  const tuningStrings = soundingOpenStrings(tuning.id).map((m) => nameShort(spellPc(mod12(m), 'flat'), st.naming)).join(' ');
 
   const doExport = () => {
     const blob = new Blob([JSON.stringify(exportBackup(), null, 2)], { type: 'application/json' });
@@ -77,12 +81,12 @@ export function SettingsPage() {
       <section className="panel stack">
         <h2>Instrumento</h2>
         <Seg label="Instrumento" value={st.instrument} onChange={(v) => set({ instrument: v })} options={[{ v: 'guitarra', l: 'Guitarra (22 casas)' }, { v: 'violao', l: 'Violão (19 casas)' }]} />
-        <label className="field"><span>Afinação</span>
-          <select value={st.tuningId} onChange={(e) => set({ tuningId: e.target.value })}>
-            {TUNINGS.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-          </select>
-        </label>
-        <p className="small muted" style={{ margin: 0 }}>Afinações alternativas (Drop D, meio tom abaixo) estão previstas; a estrutura já suporta.</p>
+        <Seg label="Afinação do seu instrumento" value={tuning.id} onChange={(v) => set({ tuningId: v })} options={DOWN_TUNINGS.map((t) => ({ v: t.id, l: t.name }))} />
+        <p className="small muted" style={{ margin: 0 }}>
+          {tuning.offset === 0
+            ? 'Cordas soltas: Mi Lá Ré Sol Si Mi.'
+            : <>Afine as cordas soltas em <strong>{tuningStrings}</strong> (da 6ª para a 1ª). Os desenhos e nomes do app continuam os da afinação padrão (o box 1 de Sol segue na casa 3); só o som das bases, licks e notas desce {tuning.offset === -1 ? 'meio tom' : 'um tom'} para casar com o seu instrumento. Menos tensão nas cordas ajuda nos bends.</>}
+        </p>
         <Seg label="Som ao tocar no braço" value={st.sound} onChange={(v) => set({ sound: v })} options={[{ v: true, l: 'Ligado' }, { v: false, l: 'Desligado' }]} />
         <label className="field" style={{ maxWidth: 260 }}><span>Tempo por pergunta no modo rápido (s)</span>
           <input type="number" min={3} max={60} value={st.quickTimerSeconds} onChange={(e) => set({ quickTimerSeconds: Math.max(3, Math.min(60, Number(e.target.value) || 8)) })} />

@@ -6,6 +6,7 @@ import {
   progressionChords, scaleNotes, SCALES, spellPc, stringGap, unisonPositions, conventionalRoot,
   formatPc, describeMidiInterval, identifyQuality,
 } from './index';
+import { downTuning, soundingOpenStrings } from './fretboard';
 
 /** Gabarito escrito à mão (sustenidos), casas 0–12, para conferir o cálculo. */
 const EXPECTED: Record<number, string[]> = {
@@ -29,6 +30,27 @@ describe('afinação padrão', () => {
   it('Lá 440 Hz é a casa 5 da 1ª corda', () => {
     expect(midiAt(1, 5)).toBe(69);
     expect(midiToFrequency(midiAt(1, 5))).toBeCloseTo(440, 6);
+  });
+});
+
+describe('afinações abaixadas (só o som desce)', () => {
+  it('Mi♭: cordas soltas Eb2 Ab2 Db3 Gb3 Bb3 Eb4 (MIDI 39 44 49 54 58 63)', () => {
+    expect(downTuning('half-down').offset).toBe(-1);
+    const s = soundingOpenStrings('half-down');
+    expect(s).toEqual([39, 44, 49, 54, 58, 63]);
+    expect(s.map((m) => asEn(spellPc(m, 'flat')))).toEqual(['Eb', 'Ab', 'Db', 'Gb', 'Bb', 'Eb']);
+  });
+  it('Ré (um tom abaixo): D G C F A D', () => {
+    const s = soundingOpenStrings('whole-down');
+    expect(s).toEqual([38, 43, 48, 53, 57, 62]);
+    expect(s.map((m) => asEn(spellPc(m, 'flat')))).toEqual(['D', 'G', 'C', 'F', 'A', 'D']);
+  });
+  it('id desconhecido ou padrão não desloca nada', () => {
+    expect(downTuning('xyz').offset).toBe(0);
+    expect(soundingOpenStrings('standard')).toEqual(STANDARD_TUNING.strings);
+  });
+  it('em Mi♭, a casa 5 da 1ª corda soa Lá♭ (≈ 415,3 Hz)', () => {
+    expect(midiToFrequency(midiAt(1, 5) + downTuning('half-down').offset)).toBeCloseTo(415.305, 2);
   });
 });
 

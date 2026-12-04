@@ -14,8 +14,38 @@ export const STANDARD_TUNING: Tuning = {
   strings: [40, 45, 50, 55, 59, 64],
 };
 
-/** Afinações adicionais podem ser registradas aqui no futuro (Drop D, meio tom abaixo…). */
+/** Afinações adicionais podem ser registradas aqui no futuro (Drop D…). */
 export const TUNINGS: Tuning[] = [STANDARD_TUNING];
+
+/**
+ * Afinação "abaixada": todas as cordas descem o mesmo tanto. Como faz quem toca em
+ * Mi♭, o app continua pensando nos desenhos e nomes da afinação padrão (box 1 de Sol
+ * na casa 3) — só o SOM sai deslocado `offset` semitons, para casar com o instrumento.
+ */
+export interface DownTuning {
+  id: string;
+  name: string;
+  /** Nome curto da afinação (nota da 6ª corda). */
+  short: string;
+  /** Semitons em relação à afinação padrão (0, -1, -2). */
+  offset: number;
+}
+
+export const DOWN_TUNINGS: DownTuning[] = [
+  { id: 'standard', name: 'Padrão (Mi)', short: 'Mi', offset: 0 },
+  { id: 'half-down', name: 'Meio tom abaixo (Mi♭)', short: 'Mi♭', offset: -1 },
+  { id: 'whole-down', name: 'Um tom abaixo (Ré)', short: 'Ré', offset: -2 },
+];
+
+export function downTuning(id: string): DownTuning {
+  return DOWN_TUNINGS.find((t) => t.id === id) ?? DOWN_TUNINGS[0];
+}
+
+/** Altura REAL (MIDI) das cordas soltas, da 6ª para a 1ª, numa afinação abaixada. */
+export function soundingOpenStrings(id: string): number[] {
+  const off = downTuning(id).offset;
+  return STANDARD_TUNING.strings.map((m) => m + off);
+}
 
 export type Instrument = 'guitarra' | 'violao';
 

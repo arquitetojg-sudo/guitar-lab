@@ -3,6 +3,8 @@ import { useStore } from './app/store';
 import { href, useRoute } from './app/router';
 import { Icons, type IconName } from './ui/icons';
 import { useSessionClock, formatClock } from './app/session';
+import { setPitchOffset } from './ui/audio';
+import { downTuning } from './music/fretboard';
 import { HomePage } from './pages/Home';
 import { MapPage } from './pages/MapPage';
 import { TrailPage } from './pages/Trail';
@@ -131,6 +133,11 @@ export function App() {
     else root.setAttribute('data-theme', data.settings.theme);
     document.body.classList.toggle('inst-violao', data.settings.instrument === 'violao');
   }, [data.settings.theme, data.settings.instrument]);
+
+  // afinação abaixada: desloca o som de todas as notas
+  useEffect(() => {
+    setPitchOffset(downTuning(data.settings.tuningId).offset);
+  }, [data.settings.tuningId]);
 
   // lembra a última tela (para "continuar de onde parou")
   useEffect(() => {
