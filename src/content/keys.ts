@@ -21,8 +21,11 @@ export function noteInKey(keyPc: number, semis: number, mode: KeyMode = 'minor')
   return spellAbove(keyTonic(keyPc, mode), DEGREE_OF_SEMIS[mod12(semis)], mod12(semis));
 }
 
-/** Notas da pentatônica menor do tom (1 b3 4 5 b7). */
-export const pentaNotes = (keyPc: number) => [0, 3, 5, 7, 10].map((s) => noteInKey(keyPc, s));
+export const PENTA_SEMIS: Record<KeyMode, number[]> = { minor: [0, 3, 5, 7, 10], major: [0, 2, 4, 7, 9] };
+
+/** Notas da pentatônica do tom: menor (1 b3 4 5 b7) ou maior (1 2 3 5 6). */
+export const pentaNotes = (keyPc: number, scale: KeyMode = 'minor', spelling: KeyMode = scale) =>
+  PENTA_SEMIS[scale].map((s) => noteInKey(keyPc, s, spelling));
 
 export const nameShort = (n: SpelledNote, naming: Naming) => formatNoteShort(n, naming === 'both' ? 'en' : naming);
 
@@ -31,10 +34,10 @@ export const nameShort = (n: SpelledNote, naming: Naming) => formatNoteShort(n, 
  * `{n:7}` = nota a 7 semitons da tônica; `{k}` = nome do tom ("Lá menor");
  * `{c:4}` = cifra do 5º compasso (só nas bases, via `chord`).
  */
-export function fillText(text: string, keyPc: number, naming: Naming, chord?: (bar: number) => string): string {
+export function fillText(text: string, keyPc: number, naming: Naming, chord?: (bar: number) => string, mode: KeyMode = 'minor'): string {
   return text
-    .replace(/\{n:(\d+)\}/g, (_, s) => nameShort(noteInKey(keyPc, Number(s)), naming))
-    .replace(/\{k\}/g, `${nameShort(keyTonic(keyPc), naming)} menor`)
+    .replace(/\{n:(\d+)\}/g, (_, s) => nameShort(noteInKey(keyPc, Number(s), mode), naming))
+    .replace(/\{k\}/g, `${nameShort(keyTonic(keyPc, mode), naming)} ${mode === 'major' ? 'maior' : 'menor'}`)
     .replace(/\{c:(\d+)\}/g, (_, b) => (chord ? chord(Number(b)) : '?'));
 }
 

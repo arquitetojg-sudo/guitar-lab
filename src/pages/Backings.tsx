@@ -1,17 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../app/store';
 import { href } from '../app/router';
-import { BACKINGS, STYLE_LABEL, chordName, chordPcs, transposeBacking } from '../content/backings';
+import { BACKINGS, STYLE_LABEL, backingMode, backingPenta, chordName, chordPcs, chordTriad, transposeBacking } from '../content/backings';
 import { LICKS } from '../content/licks';
-import { fillText, keyTonic, nameShort, pentaNotes } from '../content/keys';
+import { PENTA_SEMIS, fillText, keyTonic, nameShort, pentaNotes } from '../content/keys';
 import { KeyPicker } from '../ui/KeyPicker';
-import { allPositions, chordNotes, mod12, INTERVALS } from '../music';
+import { allPositions, chordNotes, mod12, pcOf, INTERVALS } from '../music';
 import { Fretboard, type Mark } from '../ui/Fretboard';
 import { openStringLabels, spelledShort } from '../ui/marks';
 import { audioSupported } from '../ui/audio';
 import { BackingPlayer } from '../ui/phrasePlayer';
-
-const PENTA = new Set([0, 3, 5, 7, 10]);
 
 export function BackingsPage({ id }: { id?: string }) {
   const { data } = useStore();
@@ -19,10 +17,16 @@ export function BackingsPage({ id }: { id?: string }) {
   const prefs = { naming: st.naming, accidentals: st.accidentals };
   const key = st.practiceKey;
   const raw = BACKINGS.find((b) => b.id === id) ?? BACKINGS[0];
-  const base = useMemo(() => transposeBacking(raw, key), [raw, key]);
-  const keyName = `${nameShort(keyTonic(key), st.naming)} menor`;
-  const pentaNames = pentaNotes(key).map((n) => nameShort(n, st.naming)).join(', ');
-  const txt = (t: string) => fillText(t, key, st.naming, (b) => chordName(base.bars[b]));
+  const mode = backingMode(raw);
+  const penta = backingPenta(raw);
+  const PENTA = new Set(PENTA_SEMIS[penta]);
+  const base = useMemo(() => transposeBacking(raw, key, mode), [raw, key, mode]);
+  const tonicName = nameShort(keyTonic(key, mode), st.naming);
+  const keyName = `${tonicName} ${mode === 'major' ? 'maior' : 'menor'}`;
+  const pentaLabel = `Pentatônica ${penta === 'major' ? 'maior' : 'menor'} de ${tonicName}`;
+  const pentaNames = pentaNotes(key, penta, mode).map((n) => nameShort(n, st.naming)).join(', ');
+  const txt = (t: string) => fillText(t, key, st.naming, (b) => chordName(base.bars[b]), mode);
+  const [view, setView] = useState<'escala' | 'triades'>('escala');
   const [bpm, setBpm] = useState(base.bpm);
   const [bar, setBar] = useState(-1);
   const [running, setRunning] = useState(false);
@@ -69,19 +73,28 @@ export function BackingsPage({ id }: { id?: string }) {
       label: INTERVALS[mod12(p.pc - key)].short,
     }));
   const licks = LICKS.filter((l) => l.base === base.id);
+  const triad = chordTriad(shown);
+  const triadRoot = pcOf(shown.root);
+  const triadPcs = new Set((triad ?? []).map(pcOf));
+  const triadMarks: Mark[] = allPositions(14)
+    .filter((p) => p.string <= 4 && triadPcs.has(p.pc))
+    .map((p) => ({ string: p.string, fret: p.fret, role: p.pc === triadRoot ? 'root' : 'chord', label: INTERVALS[mod12(p.pc - triadRoot)].short }));
 
   return (
     <div className="stack-l">
       <div>
         <h1>Bases para improvisar</h1>
-        <p className="muted">Bases originais, sintetizadas no app (bateria, baixo e acordes), para improvisar com a pentatônica menor. Troque o tom para sair do conforto de Sol: os boxes são os mesmos, só mudam de lugar.</p>
+        <p className="muted">Bases originais, sintetizadas no app (bateria, baixo e acordes), em tom menor e em tom maior. Troque o tom para sair do conforto de Sol: os desenhos são os mesmos, só mudam de lugar.</p>
       </div>
-      <KeyPicker />
-      <p className="small" style={{ marginTop: -8 }}>Pentatônica de {keyName}: <strong>{pentaNames}</strong>.</p>
+      <KeyPicker mode={mode} />
+      <p className="small" style={{ marginTop: -8 }}>{pentaLabel}: <strong>{pentaNames}</strong>.</p>
 
       <nav className="panel" aria-label="Bases">
+        {(['minor', 'major'] as const).map((m) => (
+        <div key={m}>
+        <h3 className="small muted" style={{ margin: m === 'major' ? '12px 0 4px' : '0 0 4px' }}>{m === 'major' ? 'Tom maior' : 'Tom menor'}</h3>
         <ul className="clean">
-          {BACKINGS.map((b) => (
+          {BACKINGS.filter((b) => backingMode(b) === m).map((b) => (
             <li key={b.id}>
               <a className="row between" href={href(`/bases/${b.id}`)} aria-current={b.id === base.id ? 'true' : undefined}
                 style={{ textDecoration: 'none', color: 'var(--ink)', minHeight: 36, fontWeight: b.id === base.id ? 800 : 500 }}>
@@ -91,6 +104,8 @@ export function BackingsPage({ id }: { id?: string }) {
             </li>
           ))}
         </ul>
+        </div>
+        ))}
       </nav>
 
       <section className="panel stack">
@@ -131,8 +146,19 @@ export function BackingsPage({ id }: { id?: string }) {
           Notas do acorde: {toneNotes.map((n) => spelledShort(n.note, prefs)).join(' – ')}.
           {outside.length > 0 && <> Fora da pentatônica: <strong>{outside.map((n) => spelledShort(n.note, prefs)).join(', ')}</strong> — não é para tocar, é para saber que ela está soando.</>}
         </p>
-        <Fretboard minFret={0} maxFret={14} marks={marks} stringLabels={openStringLabels(prefs)} leftHanded={st.leftHanded} title={`Pentatônica de ${keyName} sobre ${chordName(shown)}`} />
-        <p className="small muted" style={{ margin: 0 }}>Em azul: notas da pentatônica que fazem parte do acorde da vez. São os melhores lugares para terminar uma frase. O desenho muda sozinho quando o acorde troca.</p>
+        <div className="seg" role="group" aria-label="O que mostrar no braço">
+          <button aria-pressed={view === 'escala'} onClick={() => setView('escala')}>Escala</button>
+          <button aria-pressed={view === 'triades'} onClick={() => setView('triades')}>Tríades do acorde</button>
+        </div>
+        {view === 'triades' && !triad && <p className="notice">{chordName(shown)} é um power chord: não tem terça, então não forma tríade. Use as tríades em outra base ou escolha a escala.</p>}
+        <Fretboard minFret={0} maxFret={14} marks={view === 'triades' ? triadMarks : marks} stringLabels={openStringLabels(prefs)} leftHanded={st.leftHanded}
+          title={view === 'triades' ? `Tríade de ${chordName(shown)} nas cordas 1 a 4` : `${pentaLabel} sobre ${chordName(shown)}`} />
+        {view === 'triades' ? (
+          <p className="small muted" style={{ margin: 0 }}>As notas da tríade de {chordName(shown)} ({triad?.map((n) => spelledShort(n, prefs)).join(' – ')}) nas quatro cordas agudas. Cada grupo de três notas vizinhas, uma em cada corda, é um desenho do acorde: escolha um perto de onde a mão está e troque para o desenho mais próximo do próximo acorde. Vermelho: fundamental.</p>
+        ) : (
+          <p className="small muted" style={{ margin: 0 }}>Em azul: notas da pentatônica que fazem parte do acorde da vez. São os melhores lugares para terminar uma frase. O desenho muda sozinho quando o acorde troca.</p>
+        )}
+        {mode === 'major' && penta === 'minor' && <p className="small" style={{ margin: 0 }}>Quer misturar com a pentatônica maior? Use o <a href={href('/improvisacao/mistura')}>laboratório Maior + menor</a>.</p>}
       </section>
 
       <section className="panel stack">

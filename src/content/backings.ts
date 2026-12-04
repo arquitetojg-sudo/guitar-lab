@@ -21,10 +21,14 @@ export interface BackingChord {
 export interface Backing {
   id: string;
   title: string;
+  /** Tom da base: menor (padrão) ou maior. Muda o nome do tom e a grafia ao transpor. */
+  mode?: KeyMode;
+  /** Pentatônica mostrada no braço; padrão: a do tom. */
+  penta?: KeyMode;
   style: BackingStyle;
   bpm: number;
   level: 1 | 2 | 3;
-  /** Um acorde por compasso, em loop (em Sol menor). */
+  /** Um acorde por compasso, em loop (em Sol menor ou Sol maior). */
   bars: BackingChord[];
   /** Graus da progressão (não mudam com o tom). */
   degrees: string;
@@ -158,6 +162,8 @@ export const BACKINGS: Backing[] = [
   {
     id: 'blues-shuffle',
     title: 'Blues shuffle maior (I7 – IV7 – V7)',
+    mode: 'major',
+    penta: 'minor',
     style: 'shuffle',
     bpm: 100,
     level: 2,
@@ -197,6 +203,83 @@ export const BACKINGS: Backing[] = [
       'Termine cada frase no {n:0} ou no {n:7}, sempre no tempo 1 de um compasso.',
     ],
   },
+
+  // ---------- Tom maior (escritas em Sol maior) ----------
+  {
+    id: 'groove-maior',
+    title: 'Groove maior num acorde só',
+    mode: 'major',
+    style: 'groove',
+    bpm: 90,
+    level: 1,
+    bars: bars('G G'),
+    degrees: 'I',
+    about: 'Um acorde maior parado: a pentatônica maior inteira soa bem. É a melhor base para treinar tríades, porque as três notas do acorde ({n:0}, {n:4}, {n:7}) aparecem em todo o braço.',
+    tips: [
+      'Ligue o modo Tríades e toque o mesmo acorde subindo o braço: cada desenho é o mesmo {c:0} em outra região.',
+      'Na penta maior, terminar a frase no {n:4} (a 3ª) é o som mais “maior” que existe.',
+    ],
+  },
+  {
+    id: 'rock-maior',
+    title: 'Rock clássico (I – IV – V – IV)',
+    mode: 'major',
+    style: 'rock',
+    bpm: 112,
+    level: 1,
+    bars: bars('G C D C'),
+    degrees: 'I – IV – V – IV',
+    about: 'Três acordes maiores, o motor do rock clássico. A pentatônica maior funciona na base toda; a menor também funciona, com som mais pesado.',
+    tips: [
+      'No {c:1}, o {n:9} e o {n:0} da pentatônica são notas do acorde. No {c:2}, o {n:7} e o {n:2}.',
+      'Bom lugar para as tríades: o mesmo desenho, deslizado, faz o {c:0}, o {c:1} e o {c:2}.',
+    ],
+  },
+  {
+    id: 'pop-maior',
+    title: 'Pop (I – V – vi – IV)',
+    mode: 'major',
+    style: 'rock',
+    bpm: 100,
+    level: 1,
+    bars: bars('G D Em C'),
+    degrees: 'I – V – vi – IV',
+    about: 'A progressão mais usada da música pop. Os quatro acordes são do campo maior, então a pentatônica maior serve do começo ao fim.',
+    tips: [
+      'O {c:2} é o relativo menor: a penta maior de {n:0} tem as mesmas notas da penta menor de {n:9}. Mesmo desenho, outro ponto de partida.',
+      'Termine as frases do {c:0} no {n:0} ou no {n:4}; no {c:3}, no {n:9} (a 3ª do acorde).',
+    ],
+  },
+  {
+    id: 'anos50',
+    title: 'Balada anos 50 (I – vi – IV – V)',
+    mode: 'major',
+    style: 'balada',
+    bpm: 72,
+    level: 1,
+    bars: bars('G Em C D'),
+    degrees: 'I – vi – IV – V',
+    about: 'A progressão das baladas dos anos 50 e 60, com balanço lento. Muito espaço para nota longa e vibrato.',
+    tips: [
+      'Uma nota longa por acorde, escolhida entre as notas dele, já é uma melodia.',
+      'No {c:3}, o {n:7} (fundamental do acorde) e o {n:2} preparam a volta para o {c:0}.',
+    ],
+  },
+  {
+    id: 'mixolidio',
+    title: 'Rock com ♭VII (I – ♭VII – IV – I)',
+    mode: 'major',
+    style: 'rock',
+    bpm: 104,
+    level: 2,
+    bars: bars('G F C G'),
+    degrees: 'I – ♭VII – IV – I',
+    about: 'O {c:1} não é do campo maior: vem do modo mixolídio, o som de muito rock dos anos 60 e 70 e do southern rock.',
+    tips: [
+      'No {c:1}, o {n:4} (3ª do tom) choca com o acorde. Mire o {n:2}, que é a 3ª dele, ou passe para a penta menor, que tem o {n:10} (a fundamental do acorde).',
+      'É uma ótima base para o laboratório Maior + menor: maior no {c:0}, menor no {c:1}.',
+    ],
+  },
 ];
 
 export const STYLE_LABEL: Record<BackingStyle, string> = {
@@ -227,5 +310,13 @@ export function transposeBacking(b: Backing, keyPc: number, mode: KeyMode = 'min
 }
 
 export const chordName = (ch: BackingChord) => chordSymbol(ch.root, ch.quality);
+/** Modo do tom da base e pentatônica mostrada. */
+export const backingMode = (b: Backing): KeyMode => b.mode ?? 'minor';
+export const backingPenta = (b: Backing): KeyMode => b.penta ?? backingMode(b);
+/** Tríade do acorde (1, 3, 5), sem a sétima. Power chord não tem terça: null. */
+export function chordTriad(ch: BackingChord): SpelledNote[] | null {
+  if (ch.quality.id === 'power') return null;
+  return chordNotes(ch.root, ch.quality).slice(0, 3).map((n) => n.note);
+}
 export const chordPcs = (ch: BackingChord) => chordNotes(ch.root, ch.quality).map((n) => n.pc);
 export const chordRootPc = (ch: BackingChord) => pcOf(ch.root);
