@@ -6,17 +6,20 @@ import { SOLO_DEMO } from '../content/improv';
 import { fillText, keyTonic, nameShort, noteInKey } from '../content/keys';
 import { keyedTab } from '../content/licks';
 import { INTERVALS, allPositions, midiAt, mod12 } from '../music';
-import { noteOverChord } from '../music/mix';
-import { phrasePositions, phraseTab } from '../music/tab';
+import { boxPositions, mainBox, noteBox, noteOverChord, type PentaId } from '../music/mix';
+import { phrasePositions, phraseTab, type TabEvent } from '../music/tab';
 import { Fretboard, type Mark } from '../ui/Fretboard';
 import { openStringLabels } from '../ui/marks';
 import { audioSupported, getAudio } from '../ui/audio';
 import { BackingPlayer, playPhrase, type PhraseHandle } from '../ui/phrasePlayer';
 
+const PENTA_NAME: Record<PentaId, string> = { minorPentatonic: 'penta menor', majorPentatonic: 'penta maior' };
+const DUR: Record<string, string> = { '0.5': 'colcheia (curta)', '1': '1 tempo', '1.5': '1 tempo e meio', '2': '2 tempos (longa)' };
+
 /**
  * Solo comentado: um solo original tocando junto com o blues shuffle maior.
- * O braço acompanha a nota que soa e destaca as notas do acorde da vez, para
- * ver (e ouvir) as frases repousando nelas.
+ * Tocando, o braço acompanha a nota que soa; parado, cada nota pode ser escolhida
+ * no passo a passo e mostra a explicação. O braço mostra só o box da nota.
  */
 export function SoloDemo() {
   const { data } = useStore();
@@ -26,13 +29,22 @@ export function SoloDemo() {
   const base = useMemo(() => transposeBacking(BACKINGS.find((b) => b.id === SOLO_DEMO.base)!, key, 'major'), [key]);
   const keyed = useMemo(() => keyedTab(SOLO_DEMO.tab, key), [key]);
   const phrase = keyed.phrase;
+  const events = phrase.events;
+  const notes = useMemo(() => events.map((e) => e.notes[0] ?? null), [events]);
+  const noteIdx = useMemo(() => events.map((e, i) => (e.notes.length > 0 ? i : -1)).filter((i) => i >= 0), [events]);
+  const positions = useMemo(() => phrasePositions(phrase), [phrase]);
+  const mains = useMemo(() => ({
+    minorPentatonic: mainBox(key, 'minorPentatonic', positions),
+    majorPentatonic: mainBox(key, 'majorPentatonic', positions),
+  }), [key, positions]);
   const txt = (t: string) => fillText(t, key, st.naming, (b) => chordName(base.bars[b]), 'major');
 
   const [bpm, setBpm] = useState(SOLO_DEMO.bpm);
   const [labels, setLabels] = useState<'acorde' | 'nota'>('acorde');
+  const [showChord, setShowChord] = useState(false);
   const [playing, setPlaying] = useState<'' | 'tudo' | 'solo'>('');
-  const [current, setCurrent] = useState(-1);
-  const [shownBar, setShownBar] = useState(0);
+  const [resting, setResting] = useState(false);
+  const [sel, setSel] = useState(noteIdx[0]);
   const backing = useRef<BackingPlayer | null>(null);
   const solo = useRef<PhraseHandle | null>(null);
 
@@ -41,11 +53,11 @@ export function SoloDemo() {
     solo.current?.stop();
     solo.current = null;
     setPlaying('');
-    setCurrent(-1);
+    setResting(false);
   };
   useEffect(() => {
     stop();
-    setShownBar(0);
+    setSel(noteIdx[0]);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => () => { backing.current?.stop(); solo.current?.stop(); }, []);
 
@@ -63,62 +75,74 @@ export function SoloDemo() {
     solo.current = playPhrase(phrase, {
       bpm, feel: 'shuffle', instrument: st.instrument, loop: withBase, at,
       onEvent: (i) => {
-        setCurrent(i);
-        if (i >= 0) setShownBar(phrase.events[i].bar);
-        else if (!withBase) { solo.current = null; setPlaying(''); }
+        if (i < 0) {
+          if (!withBase) { solo.current = null; setPlaying(''); setResting(false); }
+          return;
+        }
+        const isNote = events[i].notes.length > 0;
+        setResting(!isNote);
+        if (isNote) setSel(i);
       },
     });
     setPlaying(withBase ? 'tudo' : 'solo');
   };
+  const pick = (i: number) => {
+    if (playing) stop();
+    setSel(i);
+  };
+  const step = (d: number) => {
+    const k = noteIdx.indexOf(sel);
+    pick(noteIdx[Math.min(noteIdx.length - 1, Math.max(0, k + d))]);
+  };
 
-  // acorde da vez e a nota que soa
-  const chord = base.bars[shownBar];
+  // a nota escolhida (ou a que soa) e o acorde da vez
+  const ev = events[sel];
+  const n = ev.notes[0];
+  const bar = ev.bar;
+  const chord = base.bars[bar];
   const rootPc = chordRootPc(chord);
   const tones = chordPcs(chord);
-  const ev = current >= 0 ? phrase.events[current] : null;
-  const now = ev && ev.notes.length > 0 ? ev.notes[0] : null;
+  const midi = midiAt(n.string, n.fret);
+  const role = noteOverChord(midi, rootPc, tones);
+  const nb = noteBox(key, notes, sel, mains);
   const noteName = (s: number, f: number) => nameShort(noteInKey(key, mod12(midiAt(s, f) - key), 'major'), st.naming);
-  const role = now ? noteOverChord(midiAt(now.string, now.fret), rootPc, tones) : null;
+  const degreeInChord = INTERVALS[role.semis].short;
+  const degreeInKey = INTERVALS[mod12(midi - key)].short;
 
-  // braço: região do solo; notas do acorde em azul, a que soa em destaque
-  const pos = phrasePositions(phrase);
-  const frets = pos.map((p) => p.fret);
-  const minF = Math.max(0, Math.min(...frets) - 1);
-  const maxF = Math.max(...frets) + 1;
-  const inSolo = new Set(pos.map((p) => `${p.string}:${p.fret}`));
-  const nowKeys = new Set((ev?.notes ?? []).map((n) => `${n.string}:${n.fret}`));
-  const labelOf = (s: number, f: number) =>
-    labels === 'acorde' ? INTERVALS[mod12(midiAt(s, f) - rootPc)].short : noteName(s, f);
-  const marks: Mark[] = allPositions(maxF, undefined, minF)
-    .filter((p) => inSolo.has(`${p.string}:${p.fret}`) || tones.includes(p.pc))
-    .map((p) => {
-      const k = `${p.string}:${p.fret}`;
-      const isTone = tones.includes(p.pc);
-      const r: Mark['role'] = nowKeys.has(k) ? 'focus' : isTone ? (p.pc === rootPc ? 'root' : 'chord') : inSolo.has(k) ? 'scale' : 'muted';
-      return { string: p.string, fret: p.fret, role: r, label: labelOf(p.string, p.fret) };
-    });
+  // explicação da nota
+  let where: string;
+  if (nb.box) {
+    const both = nb.scales.length === 2;
+    where = `${both ? `Está nas duas pentas (é o ${degreeInKey} do tom); aqui trabalha na ` : 'Na '}${PENTA_NAME[nb.box.scale]}, box ${nb.box.box}.`;
+  } else {
+    where = `Fora das duas pentas: é o ${degreeInKey} do tom${role.tone ? `, mas é nota do ${chordName(chord)} (a ${degreeInChord} dele)` : ''}. No braço aparecem as notas do acorde perto dela.`;
+  }
+  const how = howPlayed(ev, events, sel, noteName);
+
+  // braço: só o box da nota (pontos) + a nota em destaque; acorde opcional
+  const boxPos = nb.box ? boxPositions(key, nb.box) : [];
+  const chordOn = showChord || !nb.box;
+  const allFrets = [...positions, ...boxPos].map((p) => p.fret);
+  const minF = Math.max(0, Math.min(...allFrets) - 1);
+  const maxF = Math.max(...allFrets) + 1;
+  const labelOf = (s: number, f: number) => (labels === 'acorde' ? INTERVALS[mod12(midiAt(s, f) - rootPc)].short : noteName(s, f));
+  const marks: Mark[] = [];
+  const focusKey = `${n.string}:${n.fret}`;
+  const inBox = new Set(boxPos.map((p) => `${p.string}:${p.fret}`));
+  for (const p of allPositions(maxF, undefined, minF)) {
+    const k = `${p.string}:${p.fret}`;
+    if (k === focusKey) marks.push({ string: p.string, fret: p.fret, role: 'focus', label: labelOf(p.string, p.fret) });
+    else if (chordOn && tones.includes(p.pc) && (inBox.has(k) || (!nb.box && Math.abs(p.fret - n.fret) <= 2))) marks.push({ string: p.string, fret: p.fret, role: p.pc === rootPc ? 'root' : 'chord', label: labelOf(p.string, p.fret) });
+    else if (inBox.has(k)) marks.push({ string: p.string, fret: p.fret, role: 'muted' });
+  }
 
   return (
     <>
       <p className="muted" style={{ margin: 0 }}>
-        Um solo curto e original sobre o blues shuffle em {tonic}, tocando junto com a base. Repare em duas coisas: toda nota <strong>longa</strong> cai numa nota do acorde da vez (em azul no braço), e quando o acorde troca, o solo troca junto.
+        Um solo curto e original sobre o blues shuffle em {tonic}. Toque com a base para ouvir; depois, com a música parada, escolha cada nota no <strong>passo a passo</strong> para ver por que ela está ali e em qual box está.
       </p>
 
       <section className="panel stack">
-        <div role="list" aria-label="Compassos" style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 6 }}>
-          {base.bars.map((ch, i) => (
-            <div key={i} role="listitem" aria-current={playing && shownBar === i ? 'true' : undefined}
-              style={{
-                padding: '8px 4px', textAlign: 'center', borderRadius: 8, fontWeight: 800,
-                border: '1px solid var(--line)',
-                background: playing && shownBar === i ? 'var(--c-chord)' : 'var(--surface-2)',
-                color: playing && shownBar === i ? '#fff' : 'var(--ink)',
-              }}>
-              {chordName(ch)}
-            </div>
-          ))}
-        </div>
-
         {audioSupported() ? (
           <>
             <div className="row">
@@ -141,24 +165,60 @@ export function SoloDemo() {
       </section>
 
       <section className="panel stack">
-        <h2 style={{ margin: 0 }}>Compasso {shownBar + 1}: {chordName(chord)}</h2>
-        <p className="notice" aria-live="polite" style={{ margin: 0 }}>
-          {!playing ? 'Toque para ver a nota que soa.' : !now ? 'Pausa: deixe a base respirar.' : (
-            <><strong>{noteName(now.string, now.fret)}</strong> = {INTERVALS[role!.semis].short} do {chordName(chord)} · {role!.tone ? <strong>nota do acorde (repouso)</strong> : 'passagem'}</>
-          )}
-        </p>
-        <p style={{ margin: 0 }}>{txt(SOLO_DEMO.comments[shownBar])}</p>
-
-        <div className="seg" role="group" aria-label="Rótulos">
-          <button aria-pressed={labels === 'acorde'} onClick={() => setLabels('acorde')}>Grau no acorde</button>
-          <button aria-pressed={labels === 'nota'} onClick={() => setLabels('nota')}>Notas</button>
+        <div className="row between">
+          <h2 style={{ margin: 0 }}>Compasso {bar + 1}: {chordName(chord)}</h2>
+          <div className="row">
+            <button className="btn small" onClick={() => step(-1)} disabled={sel === noteIdx[0]} aria-label="Nota anterior">◀</button>
+            <button className="btn small" onClick={() => step(1)} disabled={sel === noteIdx[noteIdx.length - 1]} aria-label="Próxima nota">▶</button>
+          </div>
         </div>
-        {keyed.warning && <p className="notice">{keyed.warning}</p>}
+        <div className="notice stack" aria-live="polite" style={{ margin: 0, gap: 4 }}>
+          {playing && resting ? <div>Pausa: deixe a base respirar.</div> : (
+            <>
+              <div style={{ fontSize: 18 }}><strong>{noteName(n.string, n.fret)}</strong> = {degreeInChord} do {chordName(chord)} · {role.tone ? <strong>nota do acorde{ev.dur >= 1 ? ' (repouso)' : ''}</strong> : 'passagem'}</div>
+              <div>{where}</div>
+              <div className="small">{how}</div>
+            </>
+          )}
+        </div>
+        <p style={{ margin: 0 }}>{txt(SOLO_DEMO.comments[bar])}</p>
+
         <Fretboard minFret={minF} maxFret={maxF} marks={marks} stringLabels={openStringLabels({ naming: st.naming, accidentals: st.accidentals })} leftHanded={st.leftHanded}
-          title={`Solo sobre ${chordName(chord)}`} />
-        <p className="small muted" style={{ marginTop: -4 }}>
-          Azul: notas do {chordName(chord)} (vermelho: a fundamental dele). Cinza: notas do solo que são passagem neste acorde. Em destaque: a nota que está soando. Os rótulos mostram o grau <em>em relação ao acorde da vez</em>, que muda junto com ele.
+          title={`${noteName(n.string, n.fret)} sobre ${chordName(chord)}`} />
+        <div className="row">
+          <div className="seg" role="group" aria-label="Rótulos">
+            <button aria-pressed={labels === 'acorde'} onClick={() => setLabels('acorde')}>Grau no acorde</button>
+            <button aria-pressed={labels === 'nota'} onClick={() => setLabels('nota')}>Notas</button>
+          </div>
+          {nb.box && <label className="row small"><input type="checkbox" checked={showChord} onChange={(e) => setShowChord(e.target.checked)} /> Mostrar notas do acorde no box</label>}
+        </div>
+        <p className="small muted" style={{ margin: 0 }}>
+          Em destaque: a nota. Pontos: o desenho do box em que ela está{chordOn ? '. Azul: notas do acorde (vermelho: a fundamental dele)' : ''}.
         </p>
+        {keyed.warning && <p className="notice">{keyed.warning}</p>}
+      </section>
+
+      <section className="panel stack">
+        <h2 style={{ margin: 0 }}>Passo a passo</h2>
+        <p className="small muted" style={{ margin: 0 }}>Toque numa nota para ver a explicação (a música para).</p>
+        <ol className="clean stack" style={{ gap: 6, margin: 0 }}>
+          {base.bars.map((ch, b) => (
+            <li key={b} className="row" style={{ gap: 6, alignItems: 'center', flexWrap: 'wrap' }}>
+              <span className="small" style={{ width: 64, fontWeight: 800, color: b === bar ? 'var(--c-chord)' : undefined }}>{b + 1}. {chordName(ch)}</span>
+              {noteIdx.filter((i) => events[i].bar === b).map((i) => {
+                const x = events[i].notes[0];
+                const tone = noteOverChord(midiAt(x.string, x.fret), chordRootPc(ch), chordPcs(ch)).tone;
+                return (
+                  <button key={i} className="chip" aria-pressed={i === sel} onClick={() => pick(i)}
+                    style={{ minWidth: 40, fontWeight: tone && events[i].dur >= 1 ? 800 : 500 }}>
+                    {noteName(x.string, x.fret)}
+                  </button>
+                );
+              })}
+            </li>
+          ))}
+        </ol>
+        <p className="small muted" style={{ margin: 0 }}>Em negrito: notas longas que repousam no acorde.</p>
       </section>
 
       <section className="panel stack">
@@ -170,12 +230,28 @@ export function SoloDemo() {
       <section className="panel stack">
         <h2 style={{ margin: 0 }}>Como usar</h2>
         <ol className="small" style={{ margin: 0 }}>
-          <li>Ouça algumas voltas olhando só o braço: veja a nota longa cair no azul.</li>
+          <li>Ouça algumas voltas com a base.</li>
+          <li>Pare e passe nota por nota no passo a passo, olhando o box e o papel de cada uma no acorde.</li>
           <li>Toque o solo junto, devagar ({Math.max(60, SOLO_DEMO.bpm - 15)} BPM).</li>
-          <li>Depois, só a base (em <a href={href('/bases/blues-shuffle')}>Bases</a> ou no <a href={href('/improvisacao/mistura')}>Maior + menor</a>): mantenha o ritmo das frases e troque as notas, mas sempre parando numa nota do acorde.</li>
+          <li>Depois, só a base (em <a href={href('/bases/blues-shuffle')}>Bases</a> ou no <a href={href('/improvisacao/mistura')}>Maior + menor</a>): mantenha o ritmo das frases e troque as notas, sempre parando numa nota do acorde.</li>
         </ol>
         <p className="small muted" style={{ margin: 0 }}>Solo escrito para o app (não é trecho de música). O app não escuta você tocar.</p>
       </section>
     </>
   );
+}
+
+/** Corda, casa, duração e técnica, em texto. */
+function howPlayed(ev: TabEvent, events: TabEvent[], i: number, name: (s: number, f: number) => string): string {
+  const n = ev.notes[0];
+  const parts = [`Corda ${n.string}, casa ${n.fret}`, DUR[String(ev.dur)] ?? `${ev.dur} tempos`];
+  if (ev.tech === 'hammer' || ev.tech === 'pull' || ev.tech === 'slideUp' || ev.tech === 'slideDown') {
+    let prev: { string: number; fret: number } | undefined;
+    for (let k = i - 1; k >= 0 && !prev; k--) prev = events[k].notes.find((x) => x.string === n.string);
+    const tech = { hammer: 'hammer-on', pull: 'pull-off', slideUp: 'slide subindo', slideDown: 'slide descendo' }[ev.tech];
+    parts.push(prev ? `${tech} vindo do ${name(prev.string, prev.fret)} (casa ${prev.fret})` : tech);
+  }
+  if (ev.bend) parts.push(`bend de ${ev.bend === 1 ? 'meio tom' : ev.bend === 2 ? '1 tom' : '1 tom e meio'}`);
+  if (ev.vibrato) parts.push('com vibrato');
+  return parts.join(' · ') + '.';
 }

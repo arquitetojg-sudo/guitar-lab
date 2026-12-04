@@ -3,7 +3,8 @@ import { SOLO_DEMO } from './improv';
 import { BACKINGS, chordPcs, chordRootPc, transposeBacking } from './backings';
 import { keyedTab } from './licks';
 import { midiAt, mod12, noteNameEn, spellPc } from '../music';
-import { noteOverChord } from '../music/mix';
+import { boxPositions, mainBox, noteBox, noteOverChord, pentasOf } from '../music/mix';
+import { phrasePositions } from '../music/tab';
 
 const base = BACKINGS.find((b) => b.id === SOLO_DEMO.base)!;
 const inG = keyedTab(SOLO_DEMO.tab, 7).phrase;
@@ -79,6 +80,42 @@ describe('solo comentado (gabarito à mão, em Sol)', () => {
     expect(first.notes[0]).toEqual({ string: 3, fret: 5 }); // Dó, b3 de Lá
     const bA = transposeBacking(base, 9, 'major');
     expect([0, 4, 8].map((i) => noteNameEn(bA.bars[i].root))).toEqual(['A', 'D', 'E']);
+  });
+
+  it('boxes da região do solo em Sol: menor = box 1, maior = box 2 (casas à mão)', () => {
+    const pos = phrasePositions(inG);
+    const minor = mainBox(7, 'minorPentatonic', pos)!;
+    const major = mainBox(7, 'majorPentatonic', pos)!;
+    expect([minor.box, minor.shift, major.box, major.shift]).toEqual([1, 0, 2, 0]);
+    // box 2 da penta maior de Sol (começa no Sol da 6ª corda): escrito à mão
+    expect(boxPositions(7, major).map((p) => `${p.string}:${p.fret}`)).toEqual([
+      '6:3', '6:5', '5:2', '5:5', '4:2', '4:5', '3:2', '3:4', '2:3', '2:5', '1:3', '1:5',
+    ]);
+  });
+
+  it('em qual penta e box cada nota trabalha (gabarito à mão, em Sol)', () => {
+    const pos = phrasePositions(inG);
+    const mains = { minorPentatonic: mainBox(7, 'minorPentatonic', pos), majorPentatonic: mainBox(7, 'majorPentatonic', pos) };
+    const notes = inG.events.map((e) => e.notes[0] ?? null);
+    const at = (bar: number, s: number, f: number) => {
+      const i = inG.events.findIndex((e) => e.bar === bar - 1 && e.notes[0]?.string === s && e.notes[0]?.fret === f);
+      const r = noteBox(7, notes, i, mains);
+      return r.box ? `${r.box.scale === 'minorPentatonic' ? 'menor' : 'maior'} ${r.box.box}` : 'nenhum';
+    };
+    expect(at(1, 3, 3)).toBe('menor 1'); // Si♭ (b3)
+    expect(at(1, 3, 4)).toBe('maior 2'); // Si (3)
+    expect(at(3, 1, 3)).toBe('maior 2'); // Sol: vizinhas Mi (6) → maior
+    expect(at(5, 3, 5)).toBe('menor 1'); // Dó (4)
+    expect(at(6, 1, 6)).toBe('menor 1'); // Si♭ na 1ª corda
+    expect(at(8, 4, 5)).toBe('maior 2'); // Sol grave depois do Lá (2) → maior
+    expect(at(9, 4, 4)).toBe('nenhum'); // Fá♯: fora das duas pentas
+  });
+
+  it('pentasOf: 1 e 5 nas duas; b3, 4, b7 só na menor; 2, 3, 6 só na maior; 7 em nenhuma', () => {
+    expect([0, 7].map((s) => pentasOf(s).length)).toEqual([2, 2]);
+    expect([3, 5, 10].map((s) => pentasOf(s))).toEqual([['minorPentatonic'], ['minorPentatonic'], ['minorPentatonic']]);
+    expect([2, 4, 9].map((s) => pentasOf(s))).toEqual([['majorPentatonic'], ['majorPentatonic'], ['majorPentatonic']]);
+    expect(pentasOf(11)).toEqual([]);
   });
 
   it('cabe até a casa 14 em todos os tons, menos Mi (vai até a 15, com aviso)', () => {
