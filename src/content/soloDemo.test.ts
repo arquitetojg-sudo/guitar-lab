@@ -63,6 +63,57 @@ describe('todos os solos comentados', () => {
     ]);
   });
 
+  it('blues menor (12 comp.): notas longas à mão', () => {
+    // Gm7 = Sol Si♭ Ré Fá · Cm7 = Dó Mi♭ Sol Si♭ · Eb7 = Mi♭ Sol Si♭ Ré♭ · D7 = Ré Fá♯ Lá Dó
+    expect(longNotes('solo-blues-menor')).toEqual([
+      '1:G', '1:G', '2:D', '2:B♭', '3:D', '4:G', '4:F', '5:C', '5:C', '6:G', '7:B♭', '7:G',
+      '8:G', '8:B♭', '9:G', '9:B♭', '10:D', '11:G', '12:D', '12:C', '12:D',
+    ]);
+  });
+
+  it('balada menor (Gm Eb Bb F ×2): notas longas à mão', () => {
+    // Bb = Si♭ Ré Fá
+    expect(longNotes('solo-balada-menor')).toEqual([
+      '1:D', '1:D', '2:G', '3:B♭', '3:D', '4:F', '4:C', '5:D', '5:G', '6:G', '6:B♭', '7:D', '7:F', '7:B♭', '8:C',
+    ]);
+  });
+
+  it('funk menor (Gm7 Gm7 C7 C7 ×2): notas longas à mão', () => {
+    // C7 = Dó Mi Sol Si♭
+    expect(longNotes('solo-funk-menor')).toEqual(['2:D', '3:C', '4:B♭', '5:G', '6:B♭', '7:G', '8:G', '8:C']);
+  });
+
+  it('balada anos 50 (G Em C D ×2): notas longas à mão', () => {
+    expect(longNotes('solo-anos50')).toEqual([
+      '1:B', '1:D', '2:E', '2:G', '3:G', '3:E', '3:G', '4:A', '4:D', '5:B', '6:E', '6:G', '6:B', '7:E', '7:G', '8:D', '8:A', '8:D',
+    ]);
+  });
+
+  it('rock clássico (G C D C ×2): notas longas à mão', () => {
+    expect(longNotes('solo-rock-maior')).toEqual([
+      '1:D', '1:B', '2:E', '2:E', '2:G', '3:D', '4:G', '5:G', '6:E', '6:G', '7:D', '7:A', '8:E', '8:G', '8:E',
+    ]);
+  });
+
+  it('rock com ♭VII (G F C G ×2): notas longas à mão e nenhum Si sobre o F', () => {
+    // F = Fá Lá Dó: o Si (3ª do tom) seria 4ª aumentada contra ele
+    expect(longNotes('solo-rock-b7')).toEqual([
+      '1:D', '2:F', '2:C', '2:A', '3:E', '3:G', '4:G', '4:B', '5:D', '6:F', '6:C', '7:G', '7:E', '7:C', '8:D', '8:G',
+    ]);
+    const s = SOLO_DEMOS.find((x) => x.id === 'solo-rock-b7')!;
+    const p = keyedTab(s.tab, 7).phrase;
+    const overF = p.events.filter((e) => e.bar % 4 === 1).flatMap((e) => e.notes);
+    expect(overF.some((n) => mod12(midiAt(n.string, n.fret)) === 11)).toBe(false);
+  });
+
+  it('cada estudo tem solos e as bases batem com o tipo', () => {
+    const modeOf = (id: string) => BACKINGS.find((b) => b.id === id)!.mode ?? 'minor';
+    for (const s of SOLO_DEMOS) expect(modeOf(s.base), s.id).toBe(s.study === 'menor' ? 'minor' : 'major');
+    expect(SOLO_DEMOS.filter((s) => s.study === 'menor').length).toBe(4);
+    expect(SOLO_DEMOS.filter((s) => s.study === 'maior').length).toBe(3);
+    expect(SOLO_DEMOS.filter((s) => s.study === 'mistura').length).toBe(2);
+  });
+
   it('rock menor: com só a penta menor em estudo, toda nota está no box 1', () => {
     const s = SOLO_DEMOS.find((x) => x.id === 'solo-rock-menor')!;
     const p = keyedTab(s.tab, 7).phrase;

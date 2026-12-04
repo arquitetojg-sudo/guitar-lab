@@ -197,7 +197,187 @@ const POP_MAIOR: SoloDemo = {
   ],
 };
 
-export const SOLO_DEMOS: SoloDemo[] = [BLUES_SHUFFLE, ROCK_MENOR, POP_MAIOR];
+/** Blues menor (12 compassos, shuffle). Penta menor com bends que chegam em nota do acorde. */
+const BLUES_MENOR: SoloDemo = {
+  id: 'solo-blues-menor',
+  study: 'menor',
+  base: 'blues-menor',
+  bpm: 68,
+  tab: [
+    '-@q 2:6b2@h~ 1:3@q', // Gm7: bend Fá → Sol
+    '1:3@e 2:6@e 2:3@q 3:3@h~', // Gm7: Ré, Si♭
+    '-@e 4:5@e 3:3@e 4:5@e 3:5b2@h', // Gm7: bend Dó → Ré
+    'r3:5@e 3:3@e 4:5@q 4:3@h', // Gm7: solta, desce ao Fá (b7)
+    '3:5@h~ 3:3@e 4:5@e 3:5@q', // Cm7: Dó (fundamental)
+    '1:3@e 1:6@e 1:3@e 2:6@e 2:6b2@h', // Cm7: bend Fá → Sol (5ª do Cm7)
+    'r2:6@e 2:3@e 3:3@q 4:5@h~', // Gm7: Si♭, Sol
+    '-@q 5:5@e 4:3@e 4:5@q 3:3@q', // Gm7: termina no Si♭ (5ª do Eb7)
+    '4:5@h~ 3:3@e 4:5@e 3:3@q', // Eb7: Sol (3ª), Si♭ (5ª)
+    '3:5@e 3:3@e 4:5@e 4:3@e 5:5@h~', // D7: para no Ré
+    '2:3@e 1:3@e 2:6@e 2:3@e 1:3@h~', // Gm7: Sol
+    '-@q 2:3@q 3:5@q 5:5@q', // D7: Ré, Dó, Ré
+  ].join(' | '),
+  comments: [
+    '{c:0}: bend de {n:10} até {n:0}: a frase já começa na fundamental, com vibrato.',
+    'Desce pela penta e repousa no {n:3}, a 3ª menor do acorde.',
+    'Bend de {n:5} até {n:7}, a 5ª do {c:2}.',
+    'Solta o bend e desce até o {n:10}, a 7ª do acorde, que prepara a troca.',
+    '{c:4}: o {n:5} agora é a fundamental do acorde: nota longa logo no tempo 1. A mesma nota que era passagem no {c:0} virou repouso.',
+    'Bend de {n:10} até {n:0}, que no {c:5} é a 5ª.',
+    '{c:6}: de volta, repousa no {n:3} e no {n:0}.',
+    'Termina no {n:3}, que é a 5ª do próximo acorde ({c:8}).',
+    '{c:8}: o {n:0} é a 3ª do acorde e o {n:3} a 5ª. A fundamental dele ({n:8}) não está na penta.',
+    '{c:9}: o acorde tem {n:11}, fora da penta. Passe rápido pelo {n:10} e pare no {n:7}, a fundamental.',
+    '{c:10}: em casa, repouso no {n:0}.',
+    '{c:11} (virada): {n:7} e {n:5}, notas do acorde, puxando para o começo.',
+  ],
+};
+
+/** Balada menor (Gm Eb Bb F ×2). Poucas notas, longas, com vibrato. */
+const BALADA_MENOR: SoloDemo = {
+  id: 'solo-balada-menor',
+  study: 'menor',
+  base: 'balada-gm',
+  bpm: 66,
+  tab: [
+    '2:3@h~ 3:3@e 3:5@e 2:3@q', // Gm: Ré (5ª)
+    '-@q 2:3@e 2:6@e 1:3@h~', // Eb: Sol (3ª)
+    '1:6@h~ 1:3@e 2:6@e 2:3@q', // Bb: Si♭, Ré
+    '2:6@h.~ 3:5@q', // F: Fá, Dó
+    '3:5b2@h~ r3:5@e 3:3@e 4:5@q', // Gm: bend Dó → Ré
+    '4:5@h~ 3:3@h', // Eb: Sol, Si♭
+    '2:3@q 2:6@q 1:6@h~', // Bb: Ré, Fá, Si♭
+    '1:6@e 1:3@e 2:6@e 2:3@e 3:5@h~', // F: para no Dó
+  ].join(' | '),
+  comments: [
+    '{c:0}: nota longa no {n:7} (5ª do acorde) com vibrato. Balada é espaço.',
+    '{c:1}: o {n:0} é a 3ª do acorde: a frase chega nele e segura.',
+    '{c:2}: começa no {n:3}, a fundamental do acorde, e desce até o {n:7}, a 3ª dele.',
+    '{c:3}: o {n:10} (fundamental do acorde) por três tempos e o {n:5} (5ª) puxando para a volta.',
+    '{c:4}: bend lento de {n:5} até {n:7} e descida até o {n:0}.',
+    '{c:5}: duas notas, {n:0} e {n:3}, as duas do acorde. Menos é mais.',
+    '{c:6}: {n:7}, {n:10} e {n:3}: as três notas do acorde, uma de cada vez.',
+    '{c:7}: desce pela penta e para no {n:5}, a 5ª do acorde.',
+  ],
+};
+
+/** Funk menor (Gm7 Gm7 C7 C7 ×2). Frases curtas, semicolcheias e pausas. */
+const FUNK_MENOR: SoloDemo = {
+  id: 'solo-funk-menor',
+  study: 'menor',
+  base: 'funk-dorico',
+  bpm: 90,
+  tab: [
+    '-@e 4:5@s 4:5@s 3:3@e 4:5@e -@q 4:3@e 4:5@e', // Gm7: picotado
+    '3:3@e 3:5@s 3:3@s 4:5@e -@e 2:3@q -@q', // Gm7: Ré e silêncio
+    '3:5@e 3:5@e -@e 3:3@e 3:5@q -@q', // C7: Dó (fundamental)
+    '1:3@s 1:6@s 1:3@e 2:6@e 2:3@e 3:3@q -@q', // C7: para no Si♭ (7ª do C7)
+    '-@e 2:6@s 2:6@s 1:3@e 2:6@e 1:3@q -@q', // Gm7: Sol
+    '1:6@e 1:3@e 2:6@e 2:3@e 3:3@h', // Gm7: Si♭
+    '-@q 4:5@e 3:3@e 3:5@e 3:3@e 4:5@q', // C7: Sol (5ª)
+    '3:5@s 3:3@s 4:5@e -@e 4:3@e 4:5@q 3:5@q', // C7: Sol, Dó
+  ].join(' | '),
+  comments: [
+    '{c:0}: funk é ritmo. Notas curtas e picotadas, com pausa no meio: pense num naipe de metais.',
+    'Repete a ideia e termina no {n:7}, a 5ª do acorde, seguido de silêncio.',
+    '{c:2}: o {n:5} é a fundamental do acorde. Duas notas iguais, pausa, resposta.',
+    'Desce pela penta e para no {n:3}, a 7ª do {c:3}: o som do funk menor.',
+    '{c:4}: a mesma levada do começo, agora no {n:10} e no {n:0}.',
+    'Descida rápida pela penta até o {n:3}, a 3ª do acorde, segurado.',
+    '{c:6}: frase em volta do {n:5}, terminando no {n:0}, a 5ª do acorde.',
+    '{c:7}: termina no {n:5}, a fundamental do acorde. O acorde tem {n:9}, a 6ª maior do tom (o som "dórico"): ela não está na penta menor, mas é por causa dela que o funk soa assim.',
+  ],
+};
+
+/** Balada anos 50 (G Em C D ×2). Penta maior, notas longas. */
+const ANOS50: SoloDemo = {
+  id: 'solo-anos50',
+  study: 'maior',
+  base: 'anos50',
+  bpm: 70,
+  tab: [
+    '3:4@h~ 2:3@e 2:5@e 2:3@q', // G: Si (3ª), Ré
+    '2:5@h~ 1:3@h', // Em: Mi, Sol
+    '1:3@q 2:5@q 2:3@e 3:4@e 4:5@q', // C: Sol, Mi, Sol
+    '3:2@h~ 2:3@h', // D: Lá, Ré
+    '1:5@e 1:3@e 2:5@e 2:3@e 3:4@h~', // G: Si
+    '4:2@q 4:5@q 3:4@h~', // Em: Mi Sol Si
+    '2:5@h~ 2:3@e 2:5@e 1:3@q', // C: Mi, Sol
+    '2:3@q 3:2@q 3:4@e 3:2@e 5:5@q', // D: Ré, Lá, Ré
+  ].join(' | '),
+  comments: [
+    '{c:0}: começa na 3ª do acorde ({n:4}), segura com vibrato e termina no {n:7}.',
+    '{c:1}: {n:9} é a fundamental do acorde e {n:0} a 3ª dele. Duas notas longas.',
+    '{c:2}: {n:0} e {n:9} (5ª e 3ª do acorde), descendo até o {n:0} grave.',
+    '{c:3}: {n:2} (5ª do acorde) e {n:7} (fundamental), preparando a volta para o {c:4}.',
+    '{c:4}: desce pela penta e repousa no {n:4}, a 3ª do acorde.',
+    '{c:5}: as três notas do acorde, subindo: {n:9}, {n:0}, {n:4}.',
+    '{c:6}: o {n:9} longo é a 3ª do acorde; termina no {n:0}, a 5ª.',
+    '{c:7}: {n:7}, {n:2} e o {n:7} grave: notas do acorde fechando o ciclo.',
+  ],
+};
+
+/** Rock clássico (G C D C ×2). Penta maior, frases corridas. */
+const ROCK_MAIOR: SoloDemo = {
+  id: 'solo-rock-maior',
+  study: 'maior',
+  base: 'rock-maior',
+  bpm: 100,
+  tab: [
+    '1:3@e 1:5@e 1:3@e 2:5@e 2:3@q 3:4@q', // G: Ré, Si
+    '2:5@q. 2:3@e 2:5@q 1:3@q', // C: Mi, Sol
+    '3:2@e 3:4@e 3:2@e 2:3@e 2:3@h~', // D: Ré
+    '2:5@e 2:3@e 3:4@e 3:2@e 4:5@h~', // C: Sol
+    '-@e 3:4@e 2:3@e 2:5@e 1:3@h', // G: Sol
+    '1:5@e 1:3@e 2:5@q 2:3@e 2:5@e 1:3@q', // C: Mi, Sol
+    '2:3@q 3:2@e 3:4@e 3:2@h~', // D: Ré, Lá
+    '2:5@q 2:3@e 3:4@e 4:5@q 4:2@q', // C: Mi, Sol, Mi
+  ].join(' | '),
+  comments: [
+    '{c:0}: frase rápida descendo a penta maior e parando no {n:7} e no {n:4}, notas do acorde.',
+    '{c:1}: o {n:9} é a 3ª do acorde; termina no {n:0}, a 5ª.',
+    '{c:2}: em volta do {n:2} (5ª do acorde) e repouso longo no {n:7}, a fundamental.',
+    '{c:3}: desce pela penta até o {n:0}, a 5ª do acorde.',
+    '{c:4}: sobe pela penta e chega no {n:0}, a fundamental, no tempo 3.',
+    '{c:5}: {n:9} e {n:0}, 3ª e 5ª do acorde, alternando.',
+    '{c:6}: {n:7} (fundamental) e {n:2} (5ª) segurado com vibrato.',
+    '{c:7}: {n:9}, {n:0} e o {n:9} grave: as notas do acorde fechando o ciclo.',
+  ],
+};
+
+/** Rock com ♭VII (G F C G ×2). Maior no I, menor no ♭VII. */
+const ROCK_B7: SoloDemo = {
+  id: 'solo-rock-b7',
+  study: 'mistura',
+  base: 'mixolidio',
+  bpm: 96,
+  tab: [
+    '3:3@e h3:4@e 2:3@e 2:5@e 2:3@h~', // G: b3 → 3, Ré
+    '2:6@q 3:5@q 3:2@h~', // F: Fá, Dó, Lá (3ª do F)
+    '2:5@h 2:3@e 3:5@e 1:3@q', // C: Mi, Sol
+    '3:3@e h3:4@e 4:5@q 3:4@h~', // G: Sol, Si
+    '1:3@e 1:6@e 1:3@e 2:6@e 2:3@h', // G: blues, para no Ré
+    '2:6@h~ 3:5@e 3:3@e 3:5@q', // F: Fá, Dó
+    '4:5@q 4:2@q 3:5@h~', // C: Sol, Mi, Dó
+    '3:3@e h3:4@e 2:3@q 1:3@h~', // G: Ré, Sol
+  ].join(' | '),
+  comments: [
+    '{c:0}: o puxão {n:3} → {n:4} (b3 → 3) e repouso no {n:7}, a 5ª do acorde.',
+    '{c:1}: o {n:10} é a fundamental do acorde e não está na penta maior: aqui a menor manda. Termina no {n:2}, a 3ª do {c:1}. O {n:4} ficaria feio aqui.',
+    '{c:2}: o {n:9} (3ª do acorde) longo e o {n:0} (5ª) no fim.',
+    '{c:3}: de volta ao maior: puxão {n:3} → {n:4} e repouso no {n:4}, a 3ª do acorde.',
+    '{c:4}: frase de blues com {n:3} e {n:10} de passagem, parando no {n:7}, a 5ª.',
+    '{c:5}: só penta menor: o {n:10} (fundamental do acorde) longo e o {n:5} (5ª).',
+    '{c:6}: as três notas do acorde: {n:0}, {n:9} e {n:5}.',
+    '{c:7}: puxão de novo e repouso no {n:0}. Maior no {c:7}, menor no {c:5}: é a regra desta base.',
+  ],
+};
+
+export const SOLO_DEMOS: SoloDemo[] = [
+  BLUES_SHUFFLE, ROCK_B7,
+  BLUES_MENOR, ROCK_MENOR, BALADA_MENOR, FUNK_MENOR,
+  POP_MAIOR, ANOS50, ROCK_MAIOR,
+];
 
 /* ---------- Penta maior + menor sobre blues maior ---------- */
 
