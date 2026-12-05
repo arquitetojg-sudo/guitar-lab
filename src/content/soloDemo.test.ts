@@ -106,12 +106,43 @@ describe('todos os solos comentados', () => {
     expect(overF.some((n) => mod12(midiAt(n.string, n.fret)) === 11)).toBe(false);
   });
 
+  it('hard rock reto (G5 C5 G5 D5 ×2): notas longas só fundamental ou 5ª', () => {
+    // power chord: G5 = Sol Ré · C5 = Dó Sol · D5 = Ré Lá
+    expect(longNotes('solo-hr-reto')).toEqual([
+      '1:D', '1:G', '2:C', '2:G', '3:D', '4:A', '5:G', '6:C', '7:D', '7:G', '8:A', '8:D',
+    ]);
+  });
+
+  it('boogie (12 comp.): notas longas à mão e nenhum Si sobre o C5', () => {
+    expect(longNotes('solo-boogie')).toEqual([
+      '1:D', '1:G', '2:D', '3:G', '4:D', '5:C', '5:G', '6:G', '7:G', '8:D', '8:G', '9:A', '9:D', '10:C', '11:G', '12:D', '12:A', '12:D',
+    ]);
+    const s = SOLO_DEMOS.find((x) => x.id === 'solo-boogie')!;
+    const p = keyedTab(s.tab, 7).phrase;
+    const overIV = p.events.filter((e) => [4, 5, 9].includes(e.bar)).flatMap((e) => eventPitches(e));
+    expect(overIV.some((pt) => mod12(pt.end) === 11 || mod12(pt.start) === 11)).toBe(false);
+  });
+
+  it('hard rock meio-tempo (G5 Eb5 F5 G5 ×2): notas longas à mão', () => {
+    // Eb5 = Mi♭ Si♭ · F5 = Fá Dó
+    expect(longNotes('solo-hr-pesado')).toEqual([
+      '1:D', '1:G', '2:B♭', '2:B♭', '3:C', '3:F', '4:D', '5:G', '5:D', '6:B♭', '7:F', '7:C', '8:G',
+    ]);
+  });
+
+  it('power ballad (Gm Cm Eb F ×2): notas longas à mão', () => {
+    // Gm = Sol Si♭ Ré · Cm = Dó Mi♭ Sol · Eb = Mi♭ Sol Si♭ · F = Fá Lá Dó
+    expect(longNotes('solo-power-ballad')).toEqual([
+      '1:D', '1:B♭', '2:C', '2:G', '3:B♭', '3:G', '4:C', '4:F', '5:G', '5:D', '6:G', '6:C', '7:G', '7:B♭', '8:C',
+    ]);
+  });
+
   it('cada estudo tem solos e as bases batem com o tipo', () => {
     const modeOf = (id: string) => BACKINGS.find((b) => b.id === id)!.mode ?? 'minor';
     for (const s of SOLO_DEMOS) expect(modeOf(s.base), s.id).toBe(s.study === 'menor' ? 'minor' : 'major');
-    expect(SOLO_DEMOS.filter((s) => s.study === 'menor').length).toBe(4);
+    expect(SOLO_DEMOS.filter((s) => s.study === 'menor').length).toBe(6);
     expect(SOLO_DEMOS.filter((s) => s.study === 'maior').length).toBe(3);
-    expect(SOLO_DEMOS.filter((s) => s.study === 'mistura').length).toBe(2);
+    expect(SOLO_DEMOS.filter((s) => s.study === 'mistura').length).toBe(4);
   });
 
   it('rock menor: com só a penta menor em estudo, toda nota está no box 1', () => {

@@ -93,7 +93,7 @@ export const SOLO_STUDY_LABEL: Record<SoloStudy, string> = {
 export const SOLO_STUDY_ABOUT: Record<SoloStudy, string> = {
   menor: 'Bases em tom menor: só a penta menor. A maior choca com o acorde menor.',
   maior: 'Bases em tom maior, som aberto: a penta maior pura.',
-  mistura: 'Bases com acorde maior (ou com sétima) na tônica: as duas pentas, escolhendo a 3ª certa para cada acorde.',
+  mistura: 'Bases com acorde maior, com sétima ou power chord na tônica: as duas pentas, escolhendo a 3ª certa para cada acorde.',
 };
 
 export interface SoloDemo {
@@ -373,9 +373,132 @@ const ROCK_B7: SoloDemo = {
   ],
 };
 
+/**
+ * Hard rock reto (G5 C5 G5 D5 ×2), pegada de estádio. Power chord só tem
+ * fundamental e 5ª: são as únicas notas "do acorde" para as notas longas.
+ */
+const HR_RETO: SoloDemo = {
+  id: 'solo-hr-reto',
+  study: 'mistura',
+  base: 'hr-reto',
+  bpm: 112,
+  tab: [
+    '-@e 3:5b2@q. r3:5@e 3:3@e 4:5@q', // G5: bend Dó → Ré, solta, Sol
+    '3:3b2@h~ r3:3@e 4:5@e 4:5@q', // C5: bend Si♭ → Dó, Sol
+    '1:3@e 1:3@e 2:6@e 1:3@e 2:6@e 2:3@e 2:3@q', // G5: picotado, Ré
+    '2:3@e 2:5@e 2:3@e 3:4@e 3:2@h~', // D5: Lá
+    '1:3@e 2:3@e 1:3@e 2:3@e 1:3@e 2:3@e 1:3@q', // G5: Sol e Ré repetidos
+    '2:6@e 2:3@e 3:5@e 3:3@e 3:5@h~', // C5: Dó
+    '3:5b2@h~ r3:5@e 3:3@e 4:5@q', // G5: o bend do começo
+    '-@q 4:4@e 4:5@e 3:2@q 2:3@q', // D5: Fá♯ de passagem, Lá, Ré
+  ].join(' | '),
+  comments: [
+    '{c:0}: bend de {n:5} até {n:7}, a 5ª do acorde; solta e para no {n:0}. Power chord não tem 3ª: as notas "do acorde" são só a fundamental e a 5ª.',
+    '{c:1}: bend de {n:3} até {n:5}, a fundamental do acorde. Solta e termina no {n:0}, a 5ª do {c:1}.',
+    '{c:2}: {n:0} e {n:10} picotados em colcheia: pouca nota, muito ritmo, o jeito AC/DC de frasear. Para no {n:7}, a 5ª.',
+    '{c:3}: um toque de penta maior ({n:9} e {n:4} de passagem) e repouso no {n:2}, a 5ª do acorde.',
+    '{c:4}: {n:0} e {n:7} alternados, sempre iguais. Repetir uma frase curta é a marca do hard rock: quem ouve reconhece na hora.',
+    '{c:5}: desce pela penta menor e segura o {n:5}, a fundamental do acorde.',
+    '{c:6}: o bend do começo de novo. Voltar a uma ideia amarra o solo.',
+    '{c:7}: o {n:11} é a 3ª do acorde (fora das duas pentas): só de passagem. {n:2} e {n:7}, notas do acorde, puxam de volta para o {c:0}.',
+  ],
+};
+
+/** Boogie rock (12 compassos, com balanço). Penta menor com o puxão b3 → 3 e a 6ª da maior no I. */
+const BOOGIE: SoloDemo = {
+  id: 'solo-boogie',
+  study: 'mistura',
+  base: 'boogie-12',
+  bpm: 108,
+  tab: [
+    '3:3@e h3:4@e 2:3@e 1:3@e 2:3@q 1:3@q', // G5: b3 → 3, Ré, Sol
+    '1:3@e 1:3@e 1:3@e 1:3@e 2:3@h~', // G5: Sol repetido, Ré
+    '-@e 2:5@e 2:3@e 3:4@e 3:2@e 4:5@e 4:5@q', // G5: penta maior descendo até Sol
+    '4:3@e 4:5@e 3:3@e h3:4@e 2:3@h', // G5: Ré esperando a troca
+    '2:6@e 2:3@e 3:5@q 3:3@e 3:5@e 4:5@q', // C5: Dó, Sol
+    '1:3@e 1:6@e 1:3@e 2:6@e 2:6b2@h', // C5: bend Fá → Sol
+    'r2:6@e 2:3@e 3:3@e h3:4@e 4:5@h~', // G5: solta, b3 → 3, Sol
+    '-@q 2:3@e 2:5@e 2:3@q 1:3@q', // G5: Ré, Sol
+    '3:2@q 3:4@e 3:2@e 2:3@h~', // D5: Lá, Ré
+    '3:5@e 3:3@e 4:5@e 4:3@e 5:3@h~', // C5: Dó grave
+    '3:3@e h3:4@e 2:3@e 2:5@e 1:3@h~', // G5: Sol
+    '-@q 2:3@q 3:2@q 5:5@q', // D5: virada com Ré e Lá
+  ].join(' | '),
+  comments: [
+    '{c:0}: o puxão {n:3} → {n:4} (b3 → 3), o tempero do boogie. Para no {n:7} e no {n:0}.',
+    '{c:1}: a mesma nota repetida no balanço da base e o {n:7} segurado. No rock and roll, repetir é estilo.',
+    '{c:2}: penta maior descendo ({n:9}, {n:7}, {n:4}, {n:2}) até o {n:0}.',
+    '{c:3}: o puxão de novo e o {n:7} longo, esperando a troca de acorde.',
+    '{c:4}: chegou o {c:4}: o {n:5} é a fundamental dele. Aqui, só penta menor: o {n:4} ficaria feio (7ª maior contra o acorde). Termina no {n:0}, a 5ª do acorde.',
+    '{c:5}: sobe pela penta menor e faz bend de {n:10} até {n:0}, a 5ª do acorde.',
+    '{c:6}: de volta em casa: solta o bend, puxão {n:3} → {n:4} e repouso no {n:0}.',
+    '{c:7}: {n:7} e {n:0}, com o {n:9} de passagem.',
+    '{c:8}: {n:2} é a 5ª do acorde e {n:7} a fundamental; o {n:4} no meio é só passagem.',
+    '{c:9}: penta menor descendo até o {n:5} grave, a fundamental do acorde.',
+    '{c:10}: em casa. Puxão {n:3} → {n:4} e repouso no {n:0}.',
+    '{c:11} (virada): {n:7}, {n:2} e {n:7}, as notas do acorde, puxando de volta para o começo.',
+  ],
+};
+
+/** Hard rock meio-tempo (G5 Eb5 F5 G5 ×2). Penta menor, bends longos e vibrato largo. */
+const HR_PESADO: SoloDemo = {
+  id: 'solo-hr-pesado',
+  study: 'menor',
+  base: 'hr-pesado',
+  bpm: 88,
+  tab: [
+    '3:5b2@h~ r3:5@e 3:3@e 4:5@q', // G5: bend Dó → Ré, Sol
+    '1:6@h~ 1:3@e 2:6@e 3:3@q', // Eb5: Si♭ agudo, Si♭ grave
+    '3:3b2@h~ r3:3@e 4:5@e 4:3@q', // F5: bend Si♭ → Dó, Fá
+    '4:3@e 4:5@e 3:3@e 3:5@e 2:3@h~', // G5: Ré
+    '2:6b2@q. r2:6@e 2:3@e 3:5@e 2:3@q', // G5: bend Fá → Sol, Ré
+    '-@e 4:5@e 3:3@e h3:5@e p3:3@h~', // Eb5: Si♭
+    '2:6@h~ 3:5@e 3:3@e 3:5@q', // F5: Fá, Dó
+    '1:3@e 2:6@e 2:3@e 3:5@e 4:5@h~', // G5: Sol grave
+  ].join(' | '),
+  comments: [
+    '{c:0}: bend de {n:5} até {n:7}, a 5ª do acorde, com vibrato largo. Solta e desce até o {n:0}. Meio-tempo pede nota comprida.',
+    '{c:1}: a fundamental dele ({n:8}) está fora da penta. O alvo é o {n:3}, a 5ª do acorde: segura no agudo e termina nele no grave.',
+    '{c:2}: bend de {n:3} até {n:5}, a 5ª do acorde. Solta e para no {n:10}, a fundamental.',
+    '{c:3}: sobe pela penta e segura o {n:7}, a 5ª do acorde, com vibrato.',
+    '{c:4}: bend de {n:10} até {n:0}: chega na fundamental de baixo para cima. Termina no {n:7}.',
+    '{c:5}: ligado {n:3} → {n:5} → {n:3} e o {n:3} segurado: a mesma nota-alvo da primeira volta, com outro ritmo.',
+    '{c:6}: o {n:10} (fundamental) longo e o {n:5} (5ª) no fim.',
+    '{c:7}: desce pela penta e repousa no {n:0} grave, fechando o ciclo.',
+  ],
+};
+
+/** Power ballad (Gm Cm Eb F ×2). Penta menor cantada, notas longas e bends lentos. */
+const POWER_BALLAD: SoloDemo = {
+  id: 'solo-power-ballad',
+  study: 'menor',
+  base: 'power-ballad',
+  bpm: 70,
+  tab: [
+    '2:3@h~ 2:6@e 2:3@e 3:3@q', // Gm: Ré, Si♭
+    '-@q 3:5@q 2:6b2@h~', // Cm: Dó, bend Fá → Sol
+    'r2:6@e 2:3@e 3:3@h~ 4:5@q', // Eb: Si♭, Sol
+    '3:5@q 3:3@e 3:5@e 2:6@h~', // F: Dó, Fá
+    '1:3@h~ 1:6@e 1:3@e 2:3@q', // Gm: Sol agudo, Ré
+    '1:3@h~ 2:6@e 2:3@e 3:5@q', // Cm: Sol, Dó
+    '2:6b2@h~ r2:6@e 2:3@e 3:3@q', // Eb: bend Fá → Sol, Si♭
+    '2:6@e 2:3@e 3:5@e 3:3@e 3:5@h~', // F: Dó
+  ].join(' | '),
+  comments: [
+    '{c:0}: começa segurando o {n:7}, a 5ª do acorde, e para no {n:3}, a 3ª. Balada: deixe a nota cantar.',
+    '{c:1}: o {n:5} é a fundamental do acorde. Depois, bend lento de {n:10} até {n:0}, a 5ª do {c:1}.',
+    '{c:2}: solta o bend e repousa no {n:3}, a 5ª do acorde; termina no {n:0}, a 3ª dele.',
+    '{c:3}: {n:5} (5ª do acorde) e {n:10} (fundamental) com vibrato.',
+    '{c:4}: a segunda volta começa mais aguda: o {n:0} na 1ª corda, fundamental do acorde, e descida até o {n:7}.',
+    '{c:5}: o mesmo {n:0}, agora como 5ª do acorde. Desce até o {n:5}, a fundamental.',
+    '{c:6}: bend de {n:10} até {n:0}, que aqui é a 3ª do acorde. Termina no {n:3}, a 5ª.',
+    '{c:7}: desce pela penta e para no {n:5}, a 5ª do acorde. Quando o {c:0} volta, a frase resolve.',
+  ],
+};
+
 export const SOLO_DEMOS: SoloDemo[] = [
-  BLUES_SHUFFLE, ROCK_B7,
-  BLUES_MENOR, ROCK_MENOR, BALADA_MENOR, FUNK_MENOR,
+  BLUES_SHUFFLE, ROCK_B7, HR_RETO, BOOGIE,
+  BLUES_MENOR, ROCK_MENOR, BALADA_MENOR, FUNK_MENOR, HR_PESADO, POWER_BALLAD,
   POP_MAIOR, ANOS50, ROCK_MAIOR,
 ];
 
