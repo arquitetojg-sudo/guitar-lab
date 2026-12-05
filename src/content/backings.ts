@@ -11,7 +11,7 @@ import { HOME_KEY, keyTonic, type KeyMode } from './keys';
  * cifra do 5º compasso, já no tom escolhido.
  */
 
-export type BackingStyle = 'rock' | 'shuffle' | 'balada' | 'groove' | 'funk' | 'slow';
+export type BackingStyle = 'rock' | 'shuffle' | 'balada' | 'groove' | 'funk' | 'slow' | 'hardrock' | 'boogie';
 
 export interface BackingChord {
   root: SpelledNote;
@@ -204,7 +204,68 @@ export const BACKINGS: Backing[] = [
     ],
   },
 
+  {
+    id: 'hr-pesado',
+    title: 'Hard rock meio-tempo (i5 – ♭VI5 – ♭VII5 – i5)',
+    style: 'hardrock',
+    bpm: 96,
+    level: 1,
+    bars: bars('G5 Eb5 F5 G5'),
+    degrees: 'i5 – ♭VI5 – ♭VII5 – i5',
+    about: 'Andamento médio, power chords pesados e espaço de sobra: o clima do hard rock dos anos 80 (bandas como Guns N’ Roses). Progressão original, ótima para bends longos e vibrato largo.',
+    tips: [
+      'No {c:1}, a fundamental do acorde ({n:8}) não está na penta: mire o {n:3}, que é a 5ª dele.',
+      'No {c:2}, um bend de {n:3} até {n:5} cai na 5ª do acorde. Segure e solte quando voltar o {c:3}.',
+    ],
+  },
+  {
+    id: 'power-ballad',
+    title: 'Power ballad (i – iv – ♭VI – ♭VII)',
+    style: 'balada',
+    bpm: 76,
+    level: 1,
+    bars: bars('Gm Cm Eb F'),
+    degrees: 'i – iv – ♭VI – ♭VII',
+    about: 'A balada de rock dos anos 80: clima épico, pede solo cantado, com notas longas, bends lentos e vibrato. Progressão original; todos os acordes são do campo menor, então a penta menor serve do começo ao fim.',
+    tips: [
+      'No {c:1}, o {n:5} (fundamental) e o {n:0} (5ª) são notas do acorde e da penta.',
+      'No {c:3}, pare no {n:10} ou no {n:5} e resolva no {n:0} quando voltar o {c:0}.',
+    ],
+  },
+
   // ---------- Tom maior (escritas em Sol maior) ----------
+  {
+    id: 'hr-reto',
+    title: 'Hard rock reto (I5 – IV5 – I5 – V5)',
+    mode: 'major',
+    penta: 'minor',
+    style: 'hardrock',
+    bpm: 126,
+    level: 2,
+    bars: bars('G5 C5 G5 D5'),
+    degrees: 'I5 – IV5 – I5 – V5',
+    about: 'Power chords palhetados em colcheias, bateria reta e volume: a pegada do hard rock de estádio dos anos 70 e 80 (bandas como AC/DC). Progressão original. Sem terça nos acordes, a penta menor encaixa inteira; a maior também funciona.',
+    tips: [
+      'Frases curtas e no tempo, deixando o riff respirar. Termine no {n:0} ou no {n:7}, no tempo 1.',
+      'No {c:1}, um bend de {n:3} até {n:5} cai na fundamental do acorde. No {c:3}, mire o {n:7}.',
+    ],
+  },
+  {
+    id: 'boogie-12',
+    title: 'Boogie rock (12 compassos)',
+    mode: 'major',
+    penta: 'minor',
+    style: 'boogie',
+    bpm: 120,
+    level: 2,
+    bars: bars('G5 G5 G5 G5 C5 C5 G5 G5 D5 C5 G5 D5'),
+    degrees: 'I5 – IV5 – V5',
+    about: 'O blues de 12 compassos acelerado, com a guitarra base alternando 5ª e 6ª em cima de cada acorde (o “boogie”). É o motor do rock and roll e de muito hard rock dos anos 70 (AC/DC usava muito).',
+    tips: [
+      'Penta menor com o {n:3} puxado um pouquinho para cima (quase {n:4}): o tempero clássico do boogie.',
+      'Acompanhe a troca: no {c:4}, mire o {n:5}; no {c:8}, o {n:7}.',
+    ],
+  },
   {
     id: 'groove-maior',
     title: 'Groove maior num acorde só',
@@ -289,7 +350,12 @@ export const STYLE_LABEL: Record<BackingStyle, string> = {
   groove: 'Groove',
   funk: 'Funk',
   slow: 'Blues lento',
+  hardrock: 'Hard rock',
+  boogie: 'Boogie',
 };
+
+/** Levada com balanço (tercinas): o solo por cima também é tocado em shuffle. */
+export const isSwingStyle = (s: BackingStyle) => s === 'shuffle' || s === 'slow' || s === 'boogie';
 
 /**
  * Leva a base de Sol para o tom `keyPc`, regrafando cada acorde pelo grau.

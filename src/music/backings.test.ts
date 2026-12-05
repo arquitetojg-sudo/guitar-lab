@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { BACKINGS, backingMode, chordName, chordTriad, transposeBacking } from '../content/backings';
+import { BACKINGS, backingMode, chordName, chordTriad, isSwingStyle, transposeBacking } from '../content/backings';
+import { boogieVoicing } from '../ui/phrasePlayer';
 import { fillText, pentaNotes } from '../content/keys';
 import { allPositions } from './fretboard';
 import { noteNameEn, pcOf } from './notes';
@@ -31,6 +32,32 @@ describe('bases em tom maior (cifras à mão)', () => {
     expect(pentaNotes(7, 'major').map(noteNameEn).join(' ')).toBe('G A B D E');
     expect(pentaNotes(5, 'major').map(noteNameEn).join(' ')).toBe('F G A C D');
     expect(fillText('{n:4} – {k}', 9, 'pt', undefined, 'major')).toBe('Dó♯ – Lá maior');
+  });
+});
+
+describe('bases de hard rock (cifras à mão)', () => {
+  it('escritas em Sol e levadas para Lá e Mi', () => {
+    expect(names('hr-reto', 7)).toBe('G5 C5 G5 D5');
+    expect(names('hr-reto', 9)).toBe('A5 D5 A5 E5');
+    expect(names('boogie-12', 9)).toBe('A5 A5 A5 A5 D5 D5 A5 A5 E5 D5 A5 E5');
+    expect(names('hr-pesado', 9)).toBe('A5 F5 G5 A5'); // Lá menor: ♭VI = Fá, ♭VII = Sol
+    expect(names('hr-pesado', 4)).toBe('E5 C5 D5 E5');
+    expect(names('power-ballad', 9)).toBe('Am Dm F G');
+    expect(names('power-ballad', 4)).toBe('Em Am C D');
+    expect(names('power-ballad', 2)).toBe('Dm Gm B♭ C'); // Ré menor tem Si♭
+  });
+  it('tom de cada uma e levada com balanço só no boogie', () => {
+    expect(['hr-reto', 'boogie-12', 'hr-pesado', 'power-ballad'].map((id) => backingMode(base(id)))).toEqual(['major', 'major', 'minor', 'minor']);
+    expect(isSwingStyle('boogie')).toBe(true);
+    expect(isSwingStyle('hardrock')).toBe(false);
+  });
+  it('boogie: fundamental + 5ª nos tempos 1 e 3, fundamental + 6ª nos tempos 2 e 4', () => {
+    const g5 = base('boogie-12').bars[0];
+    // Sol3 = 55, Ré4 = 62, Mi4 = 64 (MIDI escrito à mão)
+    expect([0, 1, 2, 3, 4, 5, 6, 7].map((s) => boogieVoicing(g5, s)[1])).toEqual([62, 62, 64, 64, 62, 62, 64, 64]);
+    expect(boogieVoicing(g5, 0)[0]).toBe(55);
+    const c5 = base('boogie-12').bars[4];
+    expect(boogieVoicing(c5, 2)).toEqual([60, 69]); // Dó4 + Lá4 (6ª do C5)
   });
 });
 

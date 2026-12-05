@@ -243,6 +243,8 @@ interface StylePattern {
   /** Acorde: 'ring' (soa) ou 'hit' (curto). */
   comp: (null | 'ring' | 'hit')[];
   swing: boolean;
+  /** Guitarra base em boogie: fundamental + 5ª e fundamental + 6ª, alternando a cada tempo. */
+  boogie?: boolean;
 }
 
 const PATTERNS: Record<BackingStyle, StylePattern> = {
@@ -276,7 +278,28 @@ const PATTERNS: Record<BackingStyle, StylePattern> = {
     bass: [0, null, 7, null, 9, null, 7, null], bassLen: 2,
     comp: ['ring', null, null, null, 'ring', null, null, null], swing: true,
   },
+  // power chord palhetado em colcheias (abafado), com o acorde soando no 1 e no 3
+  hardrock: {
+    kick: [1, 0, 0, 1, 1, 0, 0, 0], snare: [0, 0, 1, 0, 0, 0, 1, 0], hat: [1, 1, 1, 1, 1, 1, 1, 1],
+    bass: [0, 0, 0, 0, 0, 0, 0, 0], bassLen: 1,
+    comp: ['ring', 'hit', 'hit', 'hit', 'ring', 'hit', 'hit', 'hit'], swing: false,
+  },
+  boogie: {
+    kick: [1, 0, 0, 0, 1, 0, 0, 0], snare: [0, 0, 1, 0, 0, 0, 1, 0], hat: [1, 1, 1, 1, 1, 1, 1, 1],
+    bass: [0, 0, 7, 7, 9, 9, 7, 7], bassLen: 1,
+    comp: ['hit', 'hit', 'hit', 'hit', 'hit', 'hit', 'hit', 'hit'], swing: true, boogie: true,
+  },
 };
+
+/**
+ * Boogie: duas notas graves por colcheia — fundamental + 5ª nos tempos 1 e 3,
+ * fundamental + 6ª nos tempos 2 e 4. `step` = colcheia do compasso (0–7).
+ * Fundamental entre Mi3 (52) e Ré♯4 (63), uma oitava acima do baixo.
+ */
+export function boogieVoicing(ch: BackingChord, step: number): number[] {
+  const root = 52 + mod12(chordRootPc(ch) - 4);
+  return [root, root + (Math.floor(step / 2) % 2 === 0 ? 7 : 9)];
+}
 
 /** Notas do baixo para um acorde: fundamental entre Mi1 (40) e Ré♯2 (51). */
 export function bassMidi(ch: BackingChord, offset: number): number {
@@ -347,7 +370,7 @@ export class BackingPlayer {
         const cp = pat.comp[i];
         if (cp) {
           const len = cp === 'ring' ? spb * 1.8 : spb * 0.22;
-          chordVoicing(ch).forEach((m, k) => this.pluck(ac, chordsOut, m, next + k * 0.012, len, 0.28, this.instrument, 3200));
+          (pat.boogie ? boogieVoicing(ch, i) : chordVoicing(ch)).forEach((m, k) => this.pluck(ac, chordsOut, m, next + k * 0.012, len, 0.28, this.instrument, 3200));
         }
         next += stepLen;
         step++;

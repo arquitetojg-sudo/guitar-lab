@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../app/store';
 import { href } from '../app/router';
-import { BACKINGS, backingMode, chordName, chordPcs, chordRootPc, transposeBacking } from '../content/backings';
+import { BACKINGS, backingMode, isSwingStyle, chordName, chordPcs, chordRootPc, transposeBacking } from '../content/backings';
 import { SOLO_DEMOS, SOLO_STUDY_ABOUT, SOLO_STUDY_LABEL, type SoloStudy } from '../content/improv';
 import { fillText, nameShort, noteInKey } from '../content/keys';
 import { keyedTab } from '../content/licks';
@@ -87,7 +87,7 @@ function SoloView({ soloId }: { soloId: string }) {
   const solo = SOLO_DEMOS.find((s) => s.id === soloId)!;
   const raw = BACKINGS.find((b) => b.id === solo.base)!;
   const mode = backingMode(raw);
-  const feel = raw.style === 'shuffle' || raw.style === 'slow' ? 'shuffle' : 'straight';
+  const feel = isSwingStyle(raw.style) ? 'shuffle' : 'straight';
   const allowed = ALLOWED[solo.study];
   const base = useMemo(() => transposeBacking(raw, key, mode), [raw, key, mode]);
   const chordAt = (b: number) => base.bars[b % base.bars.length];

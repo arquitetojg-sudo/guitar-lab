@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useStore } from '../app/store';
-import { href } from '../app/router';
+import { href, navigate } from '../app/router';
 import { BACKINGS, STYLE_LABEL, backingMode, backingPenta, chordName, chordPcs, chordTriad, transposeBacking } from '../content/backings';
 import { LICKS } from '../content/licks';
 import { PENTA_SEMIS, fillText, keyTonic, nameShort, pentaNotes } from '../content/keys';
@@ -89,24 +89,18 @@ export function BackingsPage({ id }: { id?: string }) {
       <KeyPicker mode={mode} />
       <p className="small" style={{ marginTop: -8 }}>{pentaLabel}: <strong>{pentaNames}</strong>.</p>
 
-      <nav className="panel" aria-label="Bases">
-        {(['minor', 'major'] as const).map((m) => (
-        <div key={m}>
-        <h3 className="small muted" style={{ margin: m === 'major' ? '12px 0 4px' : '0 0 4px' }}>{m === 'major' ? 'Tom maior' : 'Tom menor'}</h3>
-        <ul className="clean">
-          {BACKINGS.filter((b) => backingMode(b) === m).map((b) => (
-            <li key={b.id}>
-              <a className="row between" href={href(`/bases/${b.id}`)} aria-current={b.id === base.id ? 'true' : undefined}
-                style={{ textDecoration: 'none', color: 'var(--ink)', minHeight: 36, fontWeight: b.id === base.id ? 800 : 500 }}>
-                <span>{b.title}</span>
-                <span className="badge">{STYLE_LABEL[b.style]}</span>
-              </a>
-            </li>
+      <label className="row small" style={{ gap: 8 }}>
+        <strong>Base:</strong>
+        <select value={base.id} onChange={(e) => navigate(`/bases/${e.target.value}`)} aria-label="Base" style={{ minHeight: 36, fontSize: 16, flex: 1, minWidth: 0 }}>
+          {(['minor', 'major'] as const).map((m) => (
+            <optgroup key={m} label={m === 'major' ? 'Tom maior' : 'Tom menor'}>
+              {BACKINGS.filter((b) => backingMode(b) === m).map((b) => (
+                <option key={b.id} value={b.id}>{b.title} · {STYLE_LABEL[b.style]}</option>
+              ))}
+            </optgroup>
           ))}
-        </ul>
-        </div>
-        ))}
-      </nav>
+        </select>
+      </label>
 
       <section className="panel stack">
         <h2 style={{ margin: 0 }}>{base.title}</h2>
